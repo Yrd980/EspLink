@@ -1,0 +1,46 @@
+<view class="page">
+  <view class="loading" wx:if="{{loading}}">加载中...</view>
+  <view class="error" wx:elif="{{error}}">{{error}}</view>
+
+  <view wx:else>
+    <view class="hero">
+      <text class="title">{{detail.name}}</text>
+      <text class="summary">{{detail.summary}}</text>
+      <view class="board-list">
+        <text class="board" wx:for="{{detail.supported_board_types}}" wx:key="*this">{{item}}</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <text class="section-title">固件</text>
+      <text class="muted" wx:if="{{detail.firmware_releases.length === 0}}">暂无可安装固件</text>
+      <text class="muted" wx:else>{{detail.firmware_releases[0].version}} · {{detail.firmware_releases[0].channel}}</text>
+    </view>
+
+    <view class="section" wx:if="{{detail.compatible_devices.length > 0 && detail.firmware_releases.length > 0}}">
+      <text class="section-title">选择设备</text>
+      <view
+        class="device-row {{selectedDeviceId === item.id ? 'selected' : ''}}"
+        wx:for="{{detail.compatible_devices}}"
+        wx:key="id"
+        bindtap="onSelectDevice"
+        data-id="{{item.id}}"
+      >
+        <text>{{item.name}}</text>
+        <text>{{item.is_online ? '在线' : '离线'}}</text>
+      </view>
+      <button class="primary" bindtap="onInstall" disabled="{{!selectedDeviceId}}">安装到设备</button>
+    </view>
+
+    <view class="section" wx:else>
+      <text class="muted">没有可安装的兼容设备</text>
+      <button class="primary" bindtap="onBindBoard">绑定板子</button>
+      <button class="secondary" bindtap="onBuyBoard">购买支持板子</button>
+    </view>
+
+    <view class="section" wx:if="{{installStatus}}">
+      <text class="section-title">安装状态</text>
+      <text class="muted">{{installStatus}}</text>
+    </view>
+  </view>
+</view>

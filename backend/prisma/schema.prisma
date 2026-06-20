@@ -49,29 +49,30 @@ model ApiKey {
 }
 
 model Device {
-  mac_address    String      @id @db.VarChar(64)
-  api_key_id     String?     @db.VarChar(64)
+  mac_address    String               @id @db.VarChar(64)
+  api_key_id     String?              @db.VarChar(64)
   tenant_id      Int?
-  device_id      String?     @db.VarChar(128)
-  device_cert    String?     @db.Text
-  name           String?     @db.VarChar(255)
-  firmware       String?     @db.VarChar(64)
-  last_seen      DateTime?   @db.DateTime(0)
-  is_online      Boolean     @default(false)
-  is_paired      Boolean     @default(false)
-  paired_at      DateTime?   @db.DateTime(0)
-  created_at     DateTime    @default(now()) @db.DateTime(0)
-  updated_at     DateTime    @updatedAt @db.DateTime(0)
+  device_id      String?              @db.VarChar(128)
+  device_cert    String?              @db.Text
+  name           String?              @db.VarChar(255)
+  firmware       String?              @db.VarChar(64)
+  last_seen      DateTime?            @db.DateTime(0)
+  is_online      Boolean              @default(false)
+  is_paired      Boolean              @default(false)
+  paired_at      DateTime?            @db.DateTime(0)
+  created_at     DateTime             @default(now()) @db.DateTime(0)
+  updated_at     DateTime             @updatedAt @db.DateTime(0)
   // EspLink 扩展字段
-  device_key     String?     @db.VarChar(128)
-  board_type     String?     @db.VarChar(64)
-  capabilities   String?     @db.Text
+  device_key     String?              @db.VarChar(128)
+  board_type     String?              @db.VarChar(64)
+  capabilities   String?              @db.Text
   wechat_user_id Int?
-  api_key        ApiKey?     @relation(fields: [api_key_id], references: [id], onDelete: SetNull)
-  tenant         Tenant?     @relation(fields: [tenant_id], references: [id], onDelete: SetNull)
-  wechat_user    WechatUser? @relation(fields: [wechat_user_id], references: [id], onDelete: SetNull)
+  api_key        ApiKey?              @relation(fields: [api_key_id], references: [id], onDelete: SetNull)
+  tenant         Tenant?              @relation(fields: [tenant_id], references: [id], onDelete: SetNull)
+  wechat_user    WechatUser?          @relation(fields: [wechat_user_id], references: [id], onDelete: SetNull)
   usage_logs     UsageLog[]
   ota_attempts   FirmwareOtaAttempt[]
+  app_installs   AppInstallRequest[]
 
   @@index([api_key_id])
   @@index([tenant_id])
@@ -82,11 +83,14 @@ model Device {
 }
 
 model WechatUser {
-  id         Int      @id @default(autoincrement())
-  openid     String   @unique @db.VarChar(128)
-  nickname   String?  @db.VarChar(255)
-  created_at DateTime @default(now()) @db.DateTime(0)
-  devices    Device[]
+  id           Int                 @id @default(autoincrement())
+  openid       String              @unique @db.VarChar(128)
+  nickname     String?             @db.VarChar(255)
+  created_at   DateTime            @default(now()) @db.DateTime(0)
+  devices      Device[]
+  addresses    UserAddress[]
+  board_orders BoardOrder[]
+  app_installs AppInstallRequest[]
 
   @@map("wechat_users")
 }
@@ -142,19 +146,21 @@ model UsageHourly {
 }
 
 model FirmwareRelease {
-  id            Int      @id @default(autoincrement())
-  board_type    String   @db.VarChar(64)
-  version       String   @db.VarChar(64)
-  artifact_url  String   @db.Text
-  sha256        String   @db.VarChar(128)
-  size_bytes    Int?
-  channel       String   @default("stable") @db.VarChar(32)
-  is_active     Boolean  @default(true)
-  force_update  Boolean  @default(false)
-  release_notes String?  @db.Text
-  created_at    DateTime @default(now()) @db.DateTime(0)
-  updated_at    DateTime @updatedAt @db.DateTime(0)
-  ota_attempts  FirmwareOtaAttempt[]
+  id             Int                   @id @default(autoincrement())
+  board_type     String                @db.VarChar(64)
+  version        String                @db.VarChar(64)
+  artifact_url   String                @db.Text
+  sha256         String                @db.VarChar(128)
+  size_bytes     Int?
+  channel        String                @default("stable") @db.VarChar(32)
+  is_active      Boolean               @default(true)
+  force_update   Boolean               @default(false)
+  release_notes  String?               @db.Text
+  created_at     DateTime              @default(now()) @db.DateTime(0)
+  updated_at     DateTime              @updatedAt @db.DateTime(0)
+  ota_attempts   FirmwareOtaAttempt[]
+  app_case_links AppCaseFirmwareLink[]
+  app_installs   AppInstallRequest[]
 
   @@unique([board_type, channel, version])
   @@index([board_type, channel, is_active])
@@ -201,4 +207,140 @@ model ProductionKey {
   @@index([sn])
   @@index([is_active])
   @@map("production_keys")
+}
+
+model UserAddress {
+  id             Int          @id @default(autoincrement())
+  wechat_user_id Int
+  name           String       @db.VarChar(64)
+  phone          String       @db.VarChar(32)
+  province       String?      @db.VarChar(64)
+  city           String?      @db.VarChar(64)
+  district       String?      @db.VarChar(64)
+  detail         String       @db.Text
+  is_default     Boolean      @default(false)
+  created_at     DateTime     @default(now()) @db.DateTime(0)
+  updated_at     DateTime     @updatedAt @db.DateTime(0)
+  wechat_user    WechatUser   @relation(fields: [wechat_user_id], references: [id], onDelete: Cascade)
+  board_orders   BoardOrder[]
+
+  @@index([wechat_user_id, is_default])
+  @@map("user_addresses")
+}
+
+model BoardProduct {
+  id           Int          @id @default(autoincrement())
+  slug         String       @unique @db.VarChar(128)
+  name         String       @db.VarChar(255)
+  board_type   String       @db.VarChar(64)
+  summary      String?      @db.VarChar(512)
+  description  String?      @db.Text
+  cover_url    String?      @db.Text
+  price_cents  Int?
+  price_label  String?      @db.VarChar(64)
+  stock_status String       @default("in_stock") @db.VarChar(32)
+  is_active    Boolean      @default(true)
+  sort_order   Int          @default(0)
+  created_at   DateTime     @default(now()) @db.DateTime(0)
+  updated_at   DateTime     @updatedAt @db.DateTime(0)
+  board_orders BoardOrder[]
+
+  @@index([is_active, sort_order, id])
+  @@index([board_type, is_active])
+  @@map("board_products")
+}
+
+model BoardOrder {
+  id                   Int          @id @default(autoincrement())
+  order_no             String       @unique @db.VarChar(64)
+  wechat_user_id       Int
+  product_id           Int
+  address_id           Int?
+  quantity             Int          @default(1)
+  unit_price_cents     Int?
+  price_label_snapshot String?      @db.VarChar(64)
+  currency             String       @default("CNY") @db.VarChar(8)
+  status               String       @default("submitted") @db.VarChar(32)
+  payment_status       String       @default("unpaid") @db.VarChar(32)
+  pay_provider         String?      @db.VarChar(32)
+  pay_trade_no         String?      @db.VarChar(128)
+  remark               String?      @db.Text
+  created_at           DateTime     @default(now()) @db.DateTime(0)
+  updated_at           DateTime     @updatedAt @db.DateTime(0)
+  wechat_user          WechatUser   @relation(fields: [wechat_user_id], references: [id], onDelete: Cascade)
+  product              BoardProduct @relation(fields: [product_id], references: [id])
+  address              UserAddress? @relation(fields: [address_id], references: [id], onDelete: SetNull)
+
+  @@index([wechat_user_id, created_at])
+  @@index([product_id])
+  @@index([address_id])
+  @@map("board_orders")
+}
+
+model AppCase {
+  id             Int                   @id @default(autoincrement())
+  slug           String                @unique @db.VarChar(128)
+  name           String                @db.VarChar(255)
+  summary        String?               @db.VarChar(512)
+  description    String?               @db.Text
+  cover_url      String?               @db.Text
+  difficulty     String                @default("starter") @db.VarChar(32)
+  is_active      Boolean               @default(true)
+  sort_order     Int                   @default(0)
+  created_at     DateTime              @default(now()) @db.DateTime(0)
+  updated_at     DateTime              @updatedAt @db.DateTime(0)
+  board_types    AppCaseBoardType[]
+  firmware_links AppCaseFirmwareLink[]
+  app_installs   AppInstallRequest[]
+
+  @@index([is_active, sort_order, id])
+  @@map("app_cases")
+}
+
+model AppCaseBoardType {
+  id          Int     @id @default(autoincrement())
+  app_case_id Int
+  board_type  String  @db.VarChar(64)
+  app_case    AppCase @relation(fields: [app_case_id], references: [id], onDelete: Cascade)
+
+  @@unique([app_case_id, board_type])
+  @@index([board_type, app_case_id])
+  @@map("app_case_board_types")
+}
+
+model AppCaseFirmwareLink {
+  id                  Int             @id @default(autoincrement())
+  app_case_id         Int
+  board_type          String          @db.VarChar(64)
+  firmware_release_id Int
+  channel             String          @default("stable") @db.VarChar(32)
+  app_case            AppCase         @relation(fields: [app_case_id], references: [id], onDelete: Cascade)
+  firmware_release    FirmwareRelease @relation(fields: [firmware_release_id], references: [id])
+
+  @@unique([app_case_id, board_type, channel])
+  @@index([board_type, channel])
+  @@index([firmware_release_id])
+  @@map("app_case_firmware_links")
+}
+
+model AppInstallRequest {
+  id                  BigInt          @id @default(autoincrement())
+  wechat_user_id      Int
+  app_case_id         Int
+  device_mac          String          @db.VarChar(64)
+  firmware_release_id Int
+  status              String          @db.VarChar(32)
+  error_message       String?         @db.Text
+  created_at          DateTime        @default(now()) @db.DateTime(0)
+  updated_at          DateTime        @updatedAt @db.DateTime(0)
+  wechat_user         WechatUser      @relation(fields: [wechat_user_id], references: [id], onDelete: Cascade)
+  app_case            AppCase         @relation(fields: [app_case_id], references: [id])
+  device              Device          @relation(fields: [device_mac], references: [mac_address], onDelete: Cascade)
+  firmware_release    FirmwareRelease @relation(fields: [firmware_release_id], references: [id])
+
+  @@index([wechat_user_id, created_at])
+  @@index([device_mac, created_at])
+  @@index([app_case_id])
+  @@index([firmware_release_id])
+  @@map("app_install_requests")
 }

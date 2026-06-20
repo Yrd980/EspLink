@@ -49,6 +49,14 @@ Page({
     wx.navigateTo({ url: '/pages/scan/scan' })
   },
 
+  onBrowseMall() {
+    wx.switchTab({ url: '/pages/mall/index' })
+  },
+
+  onBrowseMarket() {
+    wx.switchTab({ url: '/pages/market/index' })
+  },
+
   onTapDevice(e) {
     const device = e.currentTarget.dataset.device
     wx.navigateTo({

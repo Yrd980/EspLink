@@ -1,6 +1,6 @@
 # Implementation Plan
 
-- [ ] 1. Add commerce and market database models
+- [x] 1. Add commerce and market database models
   - Add Prisma models for `UserAddress`, `BoardProduct`, `BoardOrder`,
     `AppCase`, `AppCaseBoardType`, `AppCaseFirmwareLink`, and
     `AppInstallRequest`.
@@ -12,7 +12,7 @@
   - Generate the database migration and Prisma client.
   - _Requirements: 1, 3, 4, 5, 7, 8, 9_
 
-- [ ] 2. Add board compatibility helpers
+- [x] 2. Add board compatibility helpers
   - Add `boardCompatibilityService` for canonical board type normalization.
   - Add compatibility helpers for product/case/device/firmware checks.
   - Add a checked-in canonical board list for the first slice.
@@ -20,7 +20,7 @@
     decisions.
   - _Requirements: 3, 4, 5, 6, 7, 9_
 
-- [ ] 3. Seed the first board product and app case
+- [x] 3. Seed the first board product and app case
   - Add a small seed script or extend the existing seed path with one board
     product.
   - Add one active app case for the same `board_type`.
@@ -28,7 +28,7 @@
   - Validate seed data against canonical board keys and active firmware releases.
   - _Requirements: 3, 4, 5, 7_
 
-- [ ] 4. Build backend market read APIs
+- [x] 4. Build backend market read APIs
   - Add `marketService` helpers for active cases, board compatibility, and
     release summary shaping.
   - Add paginated `GET /api/market/cases` with list-card field projection.
@@ -37,14 +37,14 @@
   - Treat missing or invalid optional token as anonymous browsing.
   - _Requirements: 4, 5, 6, 8, 9_
 
-- [ ] 5. Build backend mall read APIs
+- [x] 5. Build backend mall read APIs
   - Add `mallService` helpers for active products and product detail.
   - Add paginated `GET /api/mall/products` with list-card field projection.
   - Add `GET /api/mall/products/:slug`.
   - Include active cases that support the product `board_type`.
   - _Requirements: 3, 4, 7, 9_
 
-- [ ] 6. Build profile and address APIs
+- [x] 6. Build profile and address APIs
   - Add `GET /api/profile/me`.
   - Add `PATCH /api/profile/me` for allowed profile fields.
   - Add address list/create/update endpoints scoped to the current WeChat user.
@@ -53,7 +53,7 @@
     `wechat_user_id`.
   - _Requirements: 1, 3, 8_
 
-- [ ] 7. Build order-intent APIs
+- [x] 7. Build order-intent APIs
   - Add `POST /api/mall/orders` for authenticated order intent creation.
   - Reject inactive, missing, or out-of-stock products.
   - Verify `address_id` belongs to the current WeChat user.
@@ -63,7 +63,7 @@
     create paid or fulfilled states.
   - _Requirements: 3, 8_
 
-- [ ] 8. Build app install request APIs
+- [x] 8. Build app install request APIs
   - Add `caseInstallService` with stable statuses: `not_compatible`,
     `release_inactive`, `device_offline`, `requested`, and `sent`.
   - Add `POST /api/market/install`.
@@ -77,7 +77,7 @@
   - Add current-user install request history endpoint.
   - _Requirements: 4, 5, 6, 8_
 
-- [ ] 9. Add backend tests for new product rules
+- [x] 9. Add backend tests for new product rules
   - Test case compatibility filtering.
   - Test public product and case listing.
   - Test pagination, max limit, and list field projection.
@@ -93,14 +93,14 @@
     firmware releases.
   - _Requirements: 3, 4, 5, 8, 9_
 
-- [ ] 10. Expand Mini Program API wrapper
+- [x] 10. Expand Mini Program API wrapper
   - Add `utils/api.js` methods for market, mall, profile, address, order, and
     install request endpoints.
   - Preserve the existing login and device APIs.
   - Add a small static API contract test for new paths.
   - _Requirements: 1, 3, 4, 5_
 
-- [ ] 11. Add Mini Program tab structure
+- [x] 11. Add Mini Program tab structure
   - Update `app.json` with Devices, Market, Mall, and Me tabs.
   - Keep `pages/index/index` as the Devices tab.
   - Add required page file groups for new tab pages.
@@ -109,7 +109,7 @@
   - Add a static test that verifies tab pages exist.
   - _Requirements: 2_
 
-- [ ] 12. Add Mini Program flow contract tests
+- [x] 12. Add Mini Program flow contract tests
   - Test tab entries, page file groups, and navigation targets.
   - Test login failure recoverability and no-device empty state.
   - Test disabled install/buy states.
@@ -118,7 +118,7 @@
     enrichment completes.
   - _Requirements: 1, 2, 4, 5, 6, 9_
 
-- [ ] 13. Implement Market tab and case detail pages
+- [x] 13. Implement Market tab and case detail pages
   - Add case list page with compatible cases prioritized.
   - Add case detail page with supported boards, linked firmware summary, and
     compatible owned devices.
@@ -129,7 +129,7 @@
     failed states with return, retry, history, and alternative-case actions.
   - _Requirements: 4, 5, 6_
 
-- [ ] 14. Implement Mall tab and product detail pages
+- [x] 14. Implement Mall tab and product detail pages
   - Add product list page with board type, capability summary, stock state, and
     price label.
   - Add product detail page with supported cases and buy action.
@@ -140,14 +140,14 @@
     board when it arrives.
   - _Requirements: 3, 4_
 
-- [ ] 15. Implement Me tab, address, and order pages
+- [x] 15. Implement Me tab, address, and order pages
   - Add profile summary page with nickname, device count, order count, and
     address entry.
   - Add minimal address editor.
   - Add order detail page for submitted order intent.
   - _Requirements: 1, 3, 8_
 
-- [ ] 16. Connect device detail to compatible cases
+- [x] 16. Connect device detail to compatible cases
   - Add a compatible cases entry from `pages/device/device`.
   - Use the device `board_type` to open the Market filtered view.
   - Avoid full-list reload for device detail by using cached summary or a
@@ -155,7 +155,7 @@
   - Keep the existing product-specific device page registry behavior.
   - _Requirements: 4, 6, 9_
 
-- [ ] 17. Add publish-data validation
+- [x] 17. Add publish-data validation
   - Validate product board keys, case board keys, and firmware release links in
     seed/admin scripts.
   - Prevent publishing active cases without compatibility and firmware link data
@@ -163,7 +163,7 @@
   - Keep full admin CRUD UI out of the first slice unless explicitly requested.
   - _Requirements: 7, 8_
 
-- [ ] 18. Verify the first slice
+- [x] 18. Verify the first slice
   - Run backend tests.
   - Run Mini Program static tests.
   - Run Prisma generation/migration checks.

@@ -1,8 +1,8 @@
 {
   "appid": "wx966b9e86479d6bc7",
-  "projectname": "esp32s3-provision",
+  "projectname": "EspLink",
   "compileType": "miniprogram",
-  "libVersion": "3.4.10",
+  "libVersion": "3.16.1",
   "packOptions": {
     "ignore": [],
     "include": []

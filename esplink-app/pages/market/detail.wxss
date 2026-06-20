@@ -1,0 +1,15 @@
+.page { min-height: 100vh; background: #f3f4f6; }
+.loading, .error { padding: 80rpx 32rpx; color: #5f6b7a; }
+.hero { padding: 48rpx 32rpx 32rpx; background: #1a1a2e; }
+.title { display: block; color: #fff; font-size: 42rpx; font-weight: 700; }
+.summary { display: block; color: #cbd5e1; font-size: 27rpx; margin-top: 12rpx; }
+.board-list { display: flex; gap: 12rpx; flex-wrap: wrap; margin-top: 24rpx; }
+.board { padding: 6rpx 14rpx; color: #16a34a; background: #ecfdf5; border-radius: 8rpx; font-size: 24rpx; }
+.section { margin: 24rpx; padding: 28rpx; background: #fff; border-radius: 16rpx; }
+.section-title { display: block; color: #1a1a2e; font-size: 30rpx; font-weight: 700; margin-bottom: 16rpx; }
+.muted { color: #5f6b7a; font-size: 26rpx; }
+.device-row { display: flex; justify-content: space-between; padding: 22rpx 0; color: #1a1a2e; border-bottom: 1rpx solid #eef2f7; }
+.device-row.selected { color: #16a34a; }
+.primary, .secondary { margin-top: 20rpx; border-radius: 16rpx; font-size: 30rpx; }
+.primary { background: #16a34a; color: #fff; }
+.secondary { background: #fff; color: #1a1a2e; border: 2rpx solid #d9dee8; }

@@ -29,6 +29,9 @@
   <button class="btn-feature" bindtap="onOpenFeaturePage">
     打开设备功能页
   </button>
+  <button class="btn-secondary" bindtap="onOpenCases">
+    查看兼容案例
+  </button>
 
 </view>
 

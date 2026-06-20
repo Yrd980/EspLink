@@ -1,6 +1,13 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/market/index",
+    "pages/market/detail",
+    "pages/mall/index",
+    "pages/mall/detail",
+    "pages/me/index",
+    "pages/address/edit",
+    "pages/order/detail",
     "pages/scan/scan",
     "pages/provision/provision",
     "pages/success/success",
@@ -19,5 +26,17 @@
     "scope.userLocation": {
       "desc": "扫描附近蓝牙设备需要位置权限（系统要求）"
     }
+  },
+  "tabBar": {
+    "color": "#5f6b7a",
+    "selectedColor": "#1a1a2e",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "设备" },
+      { "pagePath": "pages/market/index", "text": "市场" },
+      { "pagePath": "pages/mall/index", "text": "商城" },
+      { "pagePath": "pages/me/index", "text": "我的" }
+    ]
   }
 }

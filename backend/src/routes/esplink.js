@@ -9,6 +9,10 @@ const prisma = require('../config/database');
 const policy = require('../services/deviceCommandPolicy');
 const commandRouter = require('../services/deviceCommandRouter');
 
+router.use('/market', require('./market'));
+router.use('/mall', require('./mall'));
+router.use('/profile', require('./profile'));
+
 // ── 微信登录 ──────────────────────────────────────────────
 // POST /api/auth/wechat  { code }
 router.post('/auth/wechat', async (req, res, next) => {

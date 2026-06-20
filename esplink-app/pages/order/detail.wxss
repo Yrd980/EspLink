@@ -1,0 +1,5 @@
+.page { min-height: 100vh; background: #f3f4f6; padding: 24rpx; }
+.loading, .error { padding: 80rpx 32rpx; color: #5f6b7a; }
+.order { margin-bottom: 20rpx; padding: 28rpx; background: #fff; border-radius: 16rpx; }
+.no { display: block; color: #1a1a2e; font-size: 30rpx; font-weight: 700; }
+.muted { display: block; margin-top: 10rpx; color: #5f6b7a; font-size: 26rpx; }

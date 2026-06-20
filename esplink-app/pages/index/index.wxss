@@ -128,7 +128,6 @@
   align-items: center;
   padding: 120rpx 48rpx 0;
 }
-.empty-icon { font-size: 120rpx; margin-bottom: 32rpx; }
 .empty-text {
   font-size: 36rpx;
   font-weight: 600;
@@ -148,4 +147,13 @@
   font-size: 30rpx;
   padding: 24rpx 80rpx;
   border: none;
+}
+.btn-empty-secondary {
+  margin-top: 20rpx;
+  background: #fff;
+  color: #1a1a2e;
+  border: 2rpx solid #d9dee8;
+  border-radius: 48rpx;
+  font-size: 30rpx;
+  padding: 22rpx 72rpx;
 }

@@ -40,4 +40,10 @@ Page({
     const pagePath = getDevicePage(device.capabilities)
     wx.navigateTo({ url: `${pagePath}?deviceId=${device.id}` })
   },
+
+  onOpenCases() {
+    const { device } = this.data
+    if (device && device.board_type) wx.setStorageSync('pendingMarketBoardType', device.board_type)
+    wx.switchTab({ url: '/pages/market/index' })
+  },
 })

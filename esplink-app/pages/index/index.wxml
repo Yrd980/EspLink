@@ -48,10 +48,11 @@
 
   <!-- 空状态 -->
   <view class="empty" wx:elif="{{!loading}}">
-    <text class="empty-icon">📭</text>
     <text class="empty-text">还没有设备</text>
-    <text class="empty-sub">点击右上角 + 添加第一台设备</text>
-    <button class="btn-empty-add" bindtap="onAddDevice">添加设备</button>
+    <text class="empty-sub">绑定已有板子，购买兼容板子，或先看看能运行的案例</text>
+    <button class="btn-empty-add" bindtap="onAddDevice">绑定已有板子</button>
+    <button class="btn-empty-secondary" bindtap="onBrowseMall">购买兼容板子</button>
+    <button class="btn-empty-secondary" bindtap="onBrowseMarket">浏览可运行案例</button>
   </view>
 
 </view>

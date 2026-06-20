@@ -1,0 +1,32 @@
+<view class="page">
+  <view class="loading" wx:if="{{loading}}">加载中...</view>
+  <view class="error" wx:elif="{{error}}">{{error}}</view>
+
+  <view wx:else>
+    <view class="hero">
+      <text class="title">{{product.name}}</text>
+      <text class="summary">{{product.board_type}} · {{product.summary}}</text>
+      <text class="price">{{product.price_label}}</text>
+    </view>
+
+    <view class="section">
+      <text class="section-title">支持案例</text>
+      <view class="case-row" wx:for="{{product.supported_cases}}" wx:key="id">
+        <text>{{item.name}}</text>
+        <text>{{item.difficulty}}</text>
+      </view>
+      <text class="muted" wx:if="{{product.supported_cases.length === 0}}">暂无案例</text>
+    </view>
+
+    <view class="section">
+      <button class="primary" bindtap="onBuy" disabled="{{product.stock_status === 'out_of_stock'}}">提交订单意向</button>
+      <button class="secondary" bindtap="onViewCases">查看兼容案例</button>
+      <button class="secondary" bindtap="onBindBoard">到货后绑定板子</button>
+    </view>
+
+    <view class="section" wx:if="{{order}}">
+      <text class="section-title">订单已提交</text>
+      <text class="muted">{{order.order_no}} · {{order.status}}</text>
+    </view>
+  </view>
+</view>

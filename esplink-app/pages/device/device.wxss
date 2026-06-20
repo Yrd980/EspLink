@@ -32,5 +32,9 @@
   width: 100%; background: #1a73e8; color: #fff;
   border-radius: 20rpx; font-size: 32rpx; padding: 32rpx 0; border: none;
 }
+.btn-secondary {
+  width: 100%; margin-top: 20rpx; background: #fff; color: #1a1a2e;
+  border-radius: 20rpx; font-size: 32rpx; padding: 30rpx 0; border: 2rpx solid #d9dee8;
+}
 
 .loading { text-align: center; padding: 120rpx 0; font-size: 28rpx; color: #999; }
