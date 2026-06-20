@@ -24,3 +24,6 @@ esplink-firmware/main/local_wifi_config.h
 # macOS
 .DS_Store
 **/.DS_Store
+
+# Environment variables
+.env.local
