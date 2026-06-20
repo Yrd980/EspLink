@@ -27,3 +27,6 @@ esplink-firmware/main/local_wifi_config.h
 
 # Environment variables
 .env.local
+
+# Local service data
+.local/

@@ -8,7 +8,12 @@ Page({
   },
 
   onLoad() {
-    getApp().ensureLogin().then(() => this._loadDevices())
+    getApp().ensureLogin()
+      .then(() => this._loadDevices())
+      .catch((e) => {
+        wx.showToast({ title: e.message || '登录失败', icon: 'none' })
+        this.setData({ loading: false, refreshing: false })
+      })
   },
 
   onShow() {

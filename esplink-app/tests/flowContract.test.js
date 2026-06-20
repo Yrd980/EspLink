@@ -4,6 +4,7 @@ const path = require('node:path')
 const test = require('node:test')
 
 const root = path.join(__dirname, '..')
+const privateConfig = JSON.parse(fs.readFileSync(path.join(root, 'project.private.config.json'), 'utf8'))
 
 function read(rel) {
   return fs.readFileSync(path.join(root, rel), 'utf8')
@@ -25,6 +26,16 @@ test('me tab has a recoverable login failure state', () => {
   assert.match(js, /catch\(\(e\) =>/)
   assert.match(js, /error:\s*e\.message\s*\|\|\s*'登录失败'/)
   assert.match(wxml, /wx:elif="\{\{error\}\}"/)
+})
+
+test('devices tab has a recoverable login failure state', () => {
+  const js = read('pages/index/index.js')
+  assert.match(js, /ensureLogin\(\)[\s\S]*catch\(\(e\) =>/)
+  assert.match(js, /loading:\s*false/)
+})
+
+test('local devtools disables URL domain checks for LAN backend testing', () => {
+  assert.equal(privateConfig.setting.urlCheck, false)
 })
 
 test('market and mall pages expose loading, error, and empty-capable list states', () => {
