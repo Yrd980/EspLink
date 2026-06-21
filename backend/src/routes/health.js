@@ -20,11 +20,11 @@ router.get('/ready', async (req, res) => {
     checks.redis = true;
   } catch {}
 
-  const allOk = Object.values(checks).every(Boolean);
-  res.status(allOk ? 200 : 503).json({
-    code: allOk ? 0 : 50300,
+  const ready = checks.db;
+  res.status(ready ? 200 : 503).json({
+    code: ready ? 0 : 50300,
     data: checks,
-    message: allOk ? 'ready' : 'not ready',
+    message: ready ? 'ready' : 'not ready',
   });
 });
 

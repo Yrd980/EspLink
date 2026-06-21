@@ -32,6 +32,7 @@
     "selectedColor": "#1a1a2e",
     "backgroundColor": "#ffffff",
     "borderStyle": "black",
+    "position": "bottom",
     "list": [
       { "pagePath": "pages/index/index", "text": "设备" },
       { "pagePath": "pages/market/index", "text": "市场" },

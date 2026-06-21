@@ -14,6 +14,11 @@ async function publish(instanceId, { mac, payload }) {
 
 function subscribe(instanceId, handler, { redisClient = redis } = {}) {
   const channel = channelFor(instanceId);
+
+  if (redisClient.isEnabled === false) {
+    return { channel, subscriber: null };
+  }
+
   const subscriber = redisClient.duplicate();
 
   subscriber.on('message', (messageChannel, raw) => {

@@ -30,3 +30,4 @@ esplink-firmware/main/local_wifi_config.h
 
 # Local service data
 .local/
+config/cloudrun-backend/

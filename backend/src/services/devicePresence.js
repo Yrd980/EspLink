@@ -26,12 +26,15 @@ function normalizeStaleMinutes(staleMinutes) {
 
 async function expireStale({ staleMinutes = 2 } = {}) {
   const minutes = normalizeStaleMinutes(staleMinutes);
-  return prisma.$executeRawUnsafe(`
-    UPDATE devices
-    SET is_online = false
-    WHERE is_online = true
-      AND last_seen < (NOW() - INTERVAL ${minutes} MINUTE)
-  `);
+  const staleBefore = new Date(Date.now() - minutes * 60 * 1000);
+  const { count } = await prisma.device.updateMany({
+    where: {
+      is_online: true,
+      last_seen: { lt: staleBefore },
+    },
+    data: { is_online: false },
+  });
+  return count;
 }
 
 module.exports = { markConnected, markHeartbeat, markDisconnected, expireStale };

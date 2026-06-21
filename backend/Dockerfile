@@ -23,6 +23,7 @@ RUN npm install && npm run build
 WORKDIR /app
 COPY prisma/ ./prisma/
 COPY src/ ./src/
+ENV DATABASE_URL="postgresql://user:pass@localhost:5432/postgres"
 RUN npx prisma generate
 
 EXPOSE 8088

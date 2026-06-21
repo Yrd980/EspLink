@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -16,8 +16,8 @@ model Tenant {
   usage_alert_webhook String?       @db.Text
   alert_threshold     Float         @default(0.8)
   ai_model            String?       @db.VarChar(64)
-  created_at          DateTime      @default(now()) @db.DateTime(0)
-  updated_at          DateTime      @updatedAt @db.DateTime(0)
+  created_at          DateTime      @default(now()) @db.Timestamp(0)
+  updated_at          DateTime      @updatedAt @db.Timestamp(0)
   api_keys            ApiKey[]
   devices             Device[]
   usage_hourly        UsageHourly[]
@@ -36,9 +36,9 @@ model ApiKey {
   used_today    Int           @default(0)
   used_month    Int           @default(0)
   is_active     Boolean       @default(true)
-  expires_at    DateTime?     @db.DateTime(0)
-  created_at    DateTime      @default(now()) @db.DateTime(0)
-  updated_at    DateTime      @updatedAt @db.DateTime(0)
+  expires_at    DateTime?     @db.Timestamp(0)
+  created_at    DateTime      @default(now()) @db.Timestamp(0)
+  updated_at    DateTime      @updatedAt @db.Timestamp(0)
   tenant        Tenant        @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
   devices       Device[]
   usage_logs    UsageLog[]
@@ -56,12 +56,12 @@ model Device {
   device_cert    String?              @db.Text
   name           String?              @db.VarChar(255)
   firmware       String?              @db.VarChar(64)
-  last_seen      DateTime?            @db.DateTime(0)
+  last_seen      DateTime?            @db.Timestamp(0)
   is_online      Boolean              @default(false)
   is_paired      Boolean              @default(false)
-  paired_at      DateTime?            @db.DateTime(0)
-  created_at     DateTime             @default(now()) @db.DateTime(0)
-  updated_at     DateTime             @updatedAt @db.DateTime(0)
+  paired_at      DateTime?            @db.Timestamp(0)
+  created_at     DateTime             @default(now()) @db.Timestamp(0)
+  updated_at     DateTime             @updatedAt @db.Timestamp(0)
   // EspLink 扩展字段
   device_key     String?              @db.VarChar(128)
   board_type     String?              @db.VarChar(64)
@@ -86,7 +86,7 @@ model WechatUser {
   id           Int                 @id @default(autoincrement())
   openid       String              @unique @db.VarChar(128)
   nickname     String?             @db.VarChar(255)
-  created_at   DateTime            @default(now()) @db.DateTime(0)
+  created_at   DateTime            @default(now()) @db.Timestamp(0)
   devices      Device[]
   addresses    UserAddress[]
   board_orders BoardOrder[]
@@ -106,7 +106,7 @@ model UsageLog {
   latency_ms    Int?
   success       Boolean  @default(true)
   error_msg     String?  @db.Text
-  timestamp     DateTime @default(now()) @db.DateTime(0)
+  timestamp     DateTime @default(now()) @db.Timestamp(0)
   api_key       ApiKey?  @relation(fields: [api_key_id], references: [id], onDelete: SetNull)
   device        Device?  @relation(fields: [device_mac], references: [mac_address], onDelete: SetNull)
 
@@ -121,8 +121,8 @@ model LlmProvider {
   provider   String   @unique @db.VarChar(64)
   api_key    String   @db.VarChar(512)
   is_active  Boolean  @default(true)
-  created_at DateTime @default(now()) @db.DateTime(0)
-  updated_at DateTime @updatedAt @db.DateTime(0)
+  created_at DateTime @default(now()) @db.Timestamp(0)
+  updated_at DateTime @updatedAt @db.Timestamp(0)
 
   @@map("llm_providers")
 }
@@ -131,7 +131,7 @@ model UsageHourly {
   id             BigInt   @id @default(autoincrement())
   api_key_id     String   @db.VarChar(64)
   tenant_id      Int
-  hour_timestamp DateTime @db.DateTime(0)
+  hour_timestamp DateTime @db.Timestamp(0)
   input_tokens   Int      @default(0)
   output_tokens  Int      @default(0)
   call_count     Int      @default(0)
@@ -156,8 +156,8 @@ model FirmwareRelease {
   is_active      Boolean               @default(true)
   force_update   Boolean               @default(false)
   release_notes  String?               @db.Text
-  created_at     DateTime              @default(now()) @db.DateTime(0)
-  updated_at     DateTime              @updatedAt @db.DateTime(0)
+  created_at     DateTime              @default(now()) @db.Timestamp(0)
+  updated_at     DateTime              @updatedAt @db.Timestamp(0)
   ota_attempts   FirmwareOtaAttempt[]
   app_case_links AppCaseFirmwareLink[]
   app_installs   AppInstallRequest[]
@@ -179,10 +179,10 @@ model FirmwareOtaAttempt {
   error_code     String?          @db.VarChar(64)
   error_message  String?          @db.Text
   bytes_written  Int?
-  started_at     DateTime         @default(now()) @db.DateTime(0)
-  finished_at    DateTime?        @db.DateTime(0)
-  created_at     DateTime         @default(now()) @db.DateTime(0)
-  updated_at     DateTime         @updatedAt @db.DateTime(0)
+  started_at     DateTime         @default(now()) @db.Timestamp(0)
+  finished_at    DateTime?        @db.Timestamp(0)
+  created_at     DateTime         @default(now()) @db.Timestamp(0)
+  updated_at     DateTime         @updatedAt @db.Timestamp(0)
   device         Device           @relation(fields: [mac_address], references: [mac_address], onDelete: Cascade)
   release        FirmwareRelease? @relation(fields: [release_id], references: [id], onDelete: SetNull)
 
@@ -200,9 +200,9 @@ model ProductionKey {
   psk_encrypted String?   @db.Text
   is_active     Boolean   @default(true)
   last_nonce    String?   @db.VarChar(128)
-  last_seen_at  DateTime? @db.DateTime(0)
-  created_at    DateTime  @default(now()) @db.DateTime(0)
-  updated_at    DateTime  @updatedAt @db.DateTime(0)
+  last_seen_at  DateTime? @db.Timestamp(0)
+  created_at    DateTime  @default(now()) @db.Timestamp(0)
+  updated_at    DateTime  @updatedAt @db.Timestamp(0)
 
   @@index([sn])
   @@index([is_active])
@@ -219,8 +219,8 @@ model UserAddress {
   district       String?      @db.VarChar(64)
   detail         String       @db.Text
   is_default     Boolean      @default(false)
-  created_at     DateTime     @default(now()) @db.DateTime(0)
-  updated_at     DateTime     @updatedAt @db.DateTime(0)
+  created_at     DateTime     @default(now()) @db.Timestamp(0)
+  updated_at     DateTime     @updatedAt @db.Timestamp(0)
   wechat_user    WechatUser   @relation(fields: [wechat_user_id], references: [id], onDelete: Cascade)
   board_orders   BoardOrder[]
 
@@ -241,8 +241,8 @@ model BoardProduct {
   stock_status String       @default("in_stock") @db.VarChar(32)
   is_active    Boolean      @default(true)
   sort_order   Int          @default(0)
-  created_at   DateTime     @default(now()) @db.DateTime(0)
-  updated_at   DateTime     @updatedAt @db.DateTime(0)
+  created_at   DateTime     @default(now()) @db.Timestamp(0)
+  updated_at   DateTime     @updatedAt @db.Timestamp(0)
   board_orders BoardOrder[]
 
   @@index([is_active, sort_order, id])
@@ -265,8 +265,8 @@ model BoardOrder {
   pay_provider         String?      @db.VarChar(32)
   pay_trade_no         String?      @db.VarChar(128)
   remark               String?      @db.Text
-  created_at           DateTime     @default(now()) @db.DateTime(0)
-  updated_at           DateTime     @updatedAt @db.DateTime(0)
+  created_at           DateTime     @default(now()) @db.Timestamp(0)
+  updated_at           DateTime     @updatedAt @db.Timestamp(0)
   wechat_user          WechatUser   @relation(fields: [wechat_user_id], references: [id], onDelete: Cascade)
   product              BoardProduct @relation(fields: [product_id], references: [id])
   address              UserAddress? @relation(fields: [address_id], references: [id], onDelete: SetNull)
@@ -287,8 +287,8 @@ model AppCase {
   difficulty     String                @default("starter") @db.VarChar(32)
   is_active      Boolean               @default(true)
   sort_order     Int                   @default(0)
-  created_at     DateTime              @default(now()) @db.DateTime(0)
-  updated_at     DateTime              @updatedAt @db.DateTime(0)
+  created_at     DateTime              @default(now()) @db.Timestamp(0)
+  updated_at     DateTime              @updatedAt @db.Timestamp(0)
   board_types    AppCaseBoardType[]
   firmware_links AppCaseFirmwareLink[]
   app_installs   AppInstallRequest[]
@@ -331,8 +331,8 @@ model AppInstallRequest {
   firmware_release_id Int
   status              String          @db.VarChar(32)
   error_message       String?         @db.Text
-  created_at          DateTime        @default(now()) @db.DateTime(0)
-  updated_at          DateTime        @updatedAt @db.DateTime(0)
+  created_at          DateTime        @default(now()) @db.Timestamp(0)
+  updated_at          DateTime        @updatedAt @db.Timestamp(0)
   wechat_user         WechatUser      @relation(fields: [wechat_user_id], references: [id], onDelete: Cascade)
   app_case            AppCase         @relation(fields: [app_case_id], references: [id])
   device              Device          @relation(fields: [device_mac], references: [mac_address], onDelete: Cascade)

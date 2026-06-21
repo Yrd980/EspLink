@@ -5,6 +5,7 @@ jest.mock('../utils/dbTime', () => ({
 jest.mock('../config/database', () => ({
   device: {
     update: jest.fn(),
+    updateMany: jest.fn(() => Promise.resolve({ count: 0 })),
   },
   $executeRawUnsafe: jest.fn(() => Promise.resolve(0)),
 }));
@@ -15,6 +16,11 @@ const { touchDevice } = require('../utils/dbTime');
 describe('devicePresence', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.useFakeTimers().setSystemTime(new Date('2026-06-21T15:10:00.000Z'));
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   test('markConnected refreshes database-side last_seen and marks device online', async () => {
@@ -44,13 +50,17 @@ describe('devicePresence', () => {
     });
   });
 
-  test('expireStale marks online devices offline using MySQL-side time comparison', async () => {
+  test('expireStale marks online devices offline using database-side timestamp comparison', async () => {
     const { expireStale } = require('../services/devicePresence');
 
     await expireStale({ staleMinutes: 2 });
 
-    expect(prisma.$executeRawUnsafe).toHaveBeenCalledWith(
-      expect.stringContaining('last_seen < (NOW() - INTERVAL 2 MINUTE)')
-    );
+    expect(prisma.device.updateMany).toHaveBeenCalledWith({
+      where: {
+        is_online: true,
+        last_seen: { lt: new Date('2026-06-21T15:08:00.000Z') },
+      },
+      data: { is_online: false },
+    });
   });
 });

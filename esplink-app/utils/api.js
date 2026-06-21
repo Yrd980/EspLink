@@ -1,4 +1,4 @@
-const BASE_URL = 'http://192.168.1.25:8088'  // 本地联调后端地址
+const BASE_URL = 'https://esplink-backend-273004-6-1320622889.sh.run.tcloudbase.com'
 
 function request(method, path, data, needAuth = true) {
   return new Promise((resolve, reject) => {
@@ -19,7 +19,10 @@ function request(method, path, data, needAuth = true) {
           reject(new Error((res && res.detail) || `HTTP ${statusCode}`))
         }
       },
-      fail: (err) => reject(new Error(err.errMsg || '网络错误')),
+      fail: (err) => {
+        console.error('[api] request failed', method, path, err)
+        reject(new Error(`网络请求失败：${err.errMsg || '网络错误'}`))
+      },
     })
   })
 }
