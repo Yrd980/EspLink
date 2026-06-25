@@ -1,31 +1,28 @@
-FROM node:20-bookworm-slim
+FROM oven/bun:1.2.17-slim
 
 WORKDIR /app
 
-# Use Chinese mirrors for apt
 RUN sed -i 's/deb.debian.org/mirrors.aliyun.com/g' /etc/apt/sources.list.d/debian.sources \
   && apt-get update && apt-get install -y --no-install-recommends openssl git \
   && rm -rf /var/lib/apt/lists/*
 
-# Use Chinese npm mirror
-RUN npm config set registry https://registry.npmmirror.com
+COPY package.json bun.lock tsconfig.json ./
+RUN bun install --frozen-lockfile
 
-# Install backend dependencies
-COPY package*.json ./
-RUN npm install
-
-# Install & build frontend
-COPY admin-frontend/ ./admin-frontend/
-WORKDIR /app/admin-frontend
-RUN npm install && npm run build
-
-# Backend source + Prisma
-WORKDIR /app
-COPY prisma/ ./prisma/
+COPY drizzle.config.ts ./
 COPY src/ ./src/
-ENV DATABASE_URL="postgresql://user:pass@localhost:5432/postgres"
-RUN npx prisma generate
+COPY scripts/ ./scripts/
+COPY db/ ./db/
+COPY admin-frontend/ ./admin-frontend/
+
+WORKDIR /app/admin-frontend
+RUN bun install --frozen-lockfile
+RUN bun run build
+
+WORKDIR /app
+ENV DATABASE_URL="postgresql://esplink:esplink@postgres:5432/esplink"
+RUN bunx drizzle-kit generate
 
 EXPOSE 8088
 
-CMD ["node", "src/app.js"]
+CMD ["bun", "run", "src/app.ts"]
