@@ -1,32 +1,23 @@
-# Database Changes
+# Database
 
-This project currently keeps Prisma schema changes in `prisma/schema.prisma` and does not have an existing `prisma/migrations` history.
+后端数据库层已经切到 `Drizzle ORM` + `PostgreSQL`。
 
-For production-like databases, apply additive schema changes with the SQL files in `db/migrations/`.
+## 约定
 
-## Firmware Releases
+- schema 放在 `src/db/schema.ts`
+- Drizzle 配置放在 `drizzle.config.ts`
+- 迁移通过 `bunx drizzle-kit generate` 和 `bunx drizzle-kit migrate`
 
-To create the table needed by OTA release decisions, use host/user/database flags from `DATABASE_URL`:
-
-```bash
-mysql -h127.0.0.1 -P3306 -uroot -p xiaozhi < db/migrations/2026-06-15-create-firmware-releases.sql
-```
-
-## Production Keys
-
-`REQUIRE_DEVICE_PSK=true` requires a provisioned production key row for each device before it can call `POST /api/ota/check`:
+## 本地命令
 
 ```bash
-mysql -h127.0.0.1 -P3306 -uroot -p xiaozhi < db/migrations/2026-06-15-create-production-keys.sql
+bun run db:generate
+bun run db:migrate
+bun run db:push
+bun run db:studio
 ```
 
-Enable the env flag only after the table exists and the target devices have `production_keys` rows. Otherwise boot registration returns `403`.
+## 说明
 
-Local development can still use:
-
-```bash
-npm run db:push
-npm run db:generate
-```
-
-Run `npm run db:generate` after schema changes so `@prisma/client` exposes new models.
+- 当前仓库不再以 Prisma 作为数据库层。
+- 数据库、迁移和脚本统一通过 Bun 执行。
