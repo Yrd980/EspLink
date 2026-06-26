@@ -59,6 +59,20 @@ function readStringArrayClaim(value: unknown): string[] {
   return [];
 }
 
+const AuthingAdminScopeToPermission: Record<string, AdminPermission> = {
+  cases_manage: 'cases:manage',
+  recommendations_manage: 'recommendations:manage',
+  devices_read: 'devices:read',
+  devices_manage: 'devices:manage',
+  ota_manage: 'ota:manage',
+  users_read: 'users:read',
+  audit_read: 'audit:read',
+};
+
+function normalizeAdminPermission(permission: string): string {
+  return AuthingAdminScopeToPermission[permission] ?? permission;
+}
+
 function readPermissionClaims(payload: JWTPayload, permissionClaim: string): AdminPermission[] {
   const rawPermissions = new Set([
     ...readStringArrayClaim(payload[permissionClaim]),
@@ -66,9 +80,11 @@ function readPermissionClaims(payload: JWTPayload, permissionClaim: string): Adm
     ...readStringArrayClaim(payload.scp),
   ]);
 
-  return [...rawPermissions].filter((permission): permission is AdminPermission => {
-    return AdminPermissionSchema.safeParse(permission).success;
-  });
+  return [...rawPermissions]
+    .map(normalizeAdminPermission)
+    .filter((permission): permission is AdminPermission => {
+      return AdminPermissionSchema.safeParse(permission).success;
+    });
 }
 
 export function readAuthingProfile(claims: AuthingTokenClaims) {
