@@ -160,6 +160,9 @@ As a device owner, I want my bound devices and command permissions to continue w
 Acceptance criteria:
 
 - When a logged-in mobile user lists devices, the backend shall return only devices owned by that local user.
+- `GET /api/devices` shall return the authenticated user's owned devices in the shared cursor pagination envelope.
+- `POST /api/device/registrations` shall be the device registration endpoint for a newly online device carrying a valid Provisioning Session id; other Device APIs remain Device Credential protected.
+- `POST /api/devices/bind` shall be the user binding endpoint and shall accept only a Provisioning Session id, not MAC, MAC suffix, QR shortcut, or manual hardware identifiers.
 - When a logged-in mobile user binds a device, the backend shall bind the device matched by the current provisioning session if it is unbound or already owned by the same user.
 - When a logged-in mobile user attempts to bind without a valid provisioning session, the backend shall reject the request.
 - When a logged-in mobile user attempts to bind by manual MAC entry, MAC suffix, or QR shortcut, the backend shall reject the request in the first release.
@@ -397,6 +400,6 @@ Acceptance criteria:
 
 ## Open Questions
 
-1. Which Authing tenant/app domain, app id, API audience, and provider settings should EspLink use for development phone and email login?
+1. Which concrete Authing mobile login flow should the Expo app use for first-device testing: email code, email password, phone code, or hosted Universal Login?
 2. Should email login be password-based, magic-link/code-based, or both?
 3. Should phone login support China mainland numbers only in the first release?

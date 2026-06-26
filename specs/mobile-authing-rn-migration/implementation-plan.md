@@ -81,6 +81,7 @@
 - Authing 手机和邮箱登录与 token 结构。
 - Authing 管理员 permission 结构：`cases:manage`、`recommendations:manage`、`devices:read`、`devices:manage`、`ota:manage`、`users:read`、`audit:read`。
 - `/api/auth/me` 返回本地 User 与 Authing ExternalIdentity 映射；`/api/admin/auth/me` 返回 AdminPrincipal 与授权 permission。
+- `/api/provisioning/sessions` 创建 10 分钟 Provisioning Session；`/api/device/registrations` 通过有效 session 注册设备并签发/轮换 Device Credential；`/api/devices/bind` 只接受 session id 绑定设备。
 - Publication Lifecycle 通用语义：`draft`、`published`、`disabled`、`archived`；公共端只读取 `published`。
 - 设备列表。
 - 设备扫描后通过 provisioning session 查找。
@@ -287,7 +288,7 @@
 
 当前迁移分支已进入 Hono clean-start 主路径。后端继续按下面顺序推进：
 
-1. 补齐 Authing / UserPrincipal / AdminPrincipal / DevicePrincipal 真实鉴权边界。
-2. 补齐主要 OpenAPI/Zod request/response schema。
-3. 做 provisioning session、device registration、bind 和 Device Credential 闭环。
-4. 推进 capability summary、case compatibility、case deployments、mall recommendations、OTA 和 admin 页面接入。
+1. 用真实 Authing access token 验证 `/api/auth/me`、`/api/provisioning/sessions`、`/api/devices` 和 `/api/devices/bind` 成功路径。
+2. 把固件注册请求切到 `/api/device/registrations`，并把移动端 provisioning session id 通过 BluFi 传给设备。
+3. 推进 capability report / summary，让设备注册后的能力事实进入后端归一化模型。
+4. 推进 case compatibility、case deployments、mall recommendations、OTA 和 admin 页面接入。

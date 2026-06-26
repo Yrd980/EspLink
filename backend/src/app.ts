@@ -15,7 +15,11 @@ import type { AppVariables } from './lib/principals';
 import { healthRoutes } from './modules/health/routes';
 import { authRoutes } from './modules/auth/routes';
 import { userRoutes } from './modules/users/routes';
-import { deviceRoutes } from './modules/devices/routes';
+import {
+  adminDeviceRoutes,
+  deviceRegistrationRoutes,
+  deviceRoutes,
+} from './modules/devices/routes';
 import { provisioningRoutes } from './modules/provisioning/routes';
 import { capabilityRoutes } from './modules/capabilities/routes';
 import { caseRoutes } from './modules/cases/routes';
@@ -88,6 +92,7 @@ api.route('/mall-recommendations', mallRecommendationRoutes);
 api.route('/ota', otaRoutes);
 
 const deviceApi = new Hono<{ Variables: AppVariables }>();
+deviceApi.route('/', deviceRegistrationRoutes);
 deviceApi.use('*', requireDevicePrincipal);
 deviceApi.route('/ota', deviceOtaRoutes);
 deviceApi.route('/case-deployments', deviceCaseDeploymentRoutes);
@@ -101,7 +106,7 @@ admin.use('/devices/*', async (c, next) => {
   const isMutating = !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
   return requireAdminPermission(isMutating ? 'devices:manage' : 'devices:read')(c, next);
 });
-admin.route('/devices', deviceRoutes);
+admin.route('/devices', adminDeviceRoutes);
 admin.use('/cases/*', requireAdminPermission('cases:manage'));
 admin.route('/cases', caseRoutes);
 admin.use('/case-deployments/*', requireAdminPermission('cases:manage'));

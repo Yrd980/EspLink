@@ -7,7 +7,13 @@ import {
   AdminAuthMeResponseSchema,
   ApiErrorSchema,
   AuthMeResponseSchema,
+  BindDeviceRequestSchema,
+  BindDeviceResponseSchema,
+  CreateProvisioningSessionResponseSchema,
+  DeviceListResponseSchema,
   PageInfoSchema,
+  RegisterDeviceRequestSchema,
+  RegisterDeviceResponseSchema,
 } from './http';
 import {
   AdminPermissionSchema,
@@ -24,6 +30,12 @@ registry.register('ApiError', ApiErrorSchema);
 registry.register('PageInfo', PageInfoSchema);
 registry.register('AuthMeResponse', AuthMeResponseSchema);
 registry.register('AdminAuthMeResponse', AdminAuthMeResponseSchema);
+registry.register('DeviceListResponse', DeviceListResponseSchema);
+registry.register('CreateProvisioningSessionResponse', CreateProvisioningSessionResponseSchema);
+registry.register('RegisterDeviceRequest', RegisterDeviceRequestSchema);
+registry.register('RegisterDeviceResponse', RegisterDeviceResponseSchema);
+registry.register('BindDeviceRequest', BindDeviceRequestSchema);
+registry.register('BindDeviceResponse', BindDeviceResponseSchema);
 registry.register('AdminPermission', AdminPermissionSchema);
 registry.register('ApiErrorCode', ApiErrorCodeSchema);
 registry.register('PublicationLifecycleStatus', PublicationLifecycleStatusSchema);
@@ -68,6 +80,24 @@ const EmptyPageResponse = {
   content: {
     'application/json': {
       schema: EmptyPageSchema,
+    },
+  },
+};
+
+const ConflictResponse = {
+  description: 'Conflict',
+  content: {
+    'application/json': {
+      schema: ApiErrorSchema,
+    },
+  },
+};
+
+const ValidationFailedResponse = {
+  description: 'Validation failed',
+  content: {
+    'application/json': {
+      schema: ApiErrorSchema,
     },
   },
 };
@@ -127,12 +157,28 @@ for (const path of [
   });
 }
 
+for (const path of ['/api/devices', '/api/admin/devices']) {
+  registry.registerPath({
+    method: 'get',
+    path,
+    responses: {
+      200: {
+        description: 'Device list',
+        content: {
+          'application/json': {
+            schema: DeviceListResponseSchema,
+          },
+        },
+      },
+      401: UnauthorizedResponse,
+    },
+  });
+}
+
 for (const path of [
   '/api/users',
-  '/api/devices',
   '/api/case-deployments',
   '/api/admin/users',
-  '/api/admin/devices',
   '/api/admin/cases',
   '/api/admin/case-deployments',
   '/api/admin/mall-recommendations',
@@ -150,8 +196,77 @@ for (const path of [
   });
 }
 
+registry.registerPath({
+  method: 'post',
+  path: '/api/provisioning/sessions',
+  responses: {
+    201: {
+      description: 'Created provisioning session',
+      content: {
+        'application/json': {
+          schema: CreateProvisioningSessionResponseSchema,
+        },
+      },
+    },
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/device/registrations',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: RegisterDeviceRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Registered device and issued credential',
+      content: {
+        'application/json': {
+          schema: RegisterDeviceResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+    409: ConflictResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/devices/bind',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: BindDeviceRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Bound device',
+      content: {
+        'application/json': {
+          schema: BindDeviceResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+    409: ConflictResponse,
+  },
+});
+
 for (const path of [
-  '/api/provisioning/sessions',
   '/api/case-deployments',
   '/api/device/case-deployments/{id}/status',
 ]) {
