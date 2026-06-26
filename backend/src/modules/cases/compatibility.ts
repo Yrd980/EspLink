@@ -223,3 +223,27 @@ export async function evaluateCaseCompatibility(input: {
     capabilitySummary,
   };
 }
+
+export async function assertCaseDeploymentAllowed(input: {
+  userId: string;
+  slug: string;
+  deviceId: string;
+}) {
+  const compatibility = await evaluateCaseCompatibility(input);
+
+  if (!compatibility.compatible) {
+    return {
+      allowed: false as const,
+      compatibility,
+      caseVersion: null,
+    };
+  }
+
+  const publishedCase = await findPublishedCaseWithCurrentVersion(input.slug);
+
+  return {
+    allowed: true as const,
+    compatibility,
+    caseVersion: publishedCase!.version!,
+  };
+}

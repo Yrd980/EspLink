@@ -3,6 +3,7 @@ import {
   AdminPermissionSchema,
   ApiErrorCodeSchema,
   CaseCompatibilityFailureReasonSchema,
+  CaseDeploymentStatusSchema,
 } from './enums';
 
 export const ApiErrorSchema = z.object({
@@ -265,3 +266,72 @@ export const CaseCompatibilityResponseSchema = z.object({
   capabilitySummary: CapabilitySummarySchema.nullable(),
 });
 export type CaseCompatibilityResponse = z.infer<typeof CaseCompatibilityResponseSchema>;
+
+export const CreateCaseDeploymentRequestSchema = z.object({
+  deviceId: z.string().uuid(),
+  caseSlug: z.string().min(1).max(128),
+});
+export type CreateCaseDeploymentRequest = z.infer<typeof CreateCaseDeploymentRequestSchema>;
+
+export const CaseDeploymentSchema = z.object({
+  id: z.string().uuid(),
+  deviceId: z.string().uuid(),
+  caseVersionId: z.string().uuid(),
+  status: CaseDeploymentStatusSchema,
+  failureReason: CaseCompatibilityFailureReasonSchema.nullable(),
+  deviceErrorCode: z.string().nullable(),
+  deviceErrorMessage: z.string().nullable(),
+  queuedAt: z.string().datetime(),
+  finishedAt: z.string().datetime().nullable(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type CaseDeployment = z.infer<typeof CaseDeploymentSchema>;
+
+export const CreateCaseDeploymentResponseSchema = z.object({
+  deployment: CaseDeploymentSchema,
+});
+export type CreateCaseDeploymentResponse = z.infer<typeof CreateCaseDeploymentResponseSchema>;
+
+export const CaseDeploymentListQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type CaseDeploymentListQuery = z.infer<typeof CaseDeploymentListQuerySchema>;
+
+export const CaseDeploymentListResponseSchema = createPaginatedResponseSchema(CaseDeploymentSchema);
+export type CaseDeploymentListResponse = z.infer<typeof CaseDeploymentListResponseSchema>;
+
+export const DeviceCaseDeploymentTaskResponseSchema = z.object({
+  task: z
+    .object({
+      deploymentId: z.string().uuid(),
+      caseVersionId: z.string().uuid(),
+      artifact: z.object({
+        downloadUrl: z.string().url(),
+        checksumSha256: z.string(),
+        sizeBytes: z.number().int().nonnegative(),
+        contentType: z.string(),
+      }),
+    })
+    .nullable(),
+});
+export type DeviceCaseDeploymentTaskResponse = z.infer<
+  typeof DeviceCaseDeploymentTaskResponseSchema
+>;
+
+export const DeviceCaseDeploymentStatusRequestSchema = z.object({
+  status: z.enum(['sent_to_device', 'downloading', 'applying', 'succeeded', 'failed']),
+  errorCode: z.string().min(1).max(128).optional(),
+  errorMessage: z.string().min(1).max(2048).optional(),
+});
+export type DeviceCaseDeploymentStatusRequest = z.infer<
+  typeof DeviceCaseDeploymentStatusRequestSchema
+>;
+
+export const DeviceCaseDeploymentStatusResponseSchema = z.object({
+  deployment: CaseDeploymentSchema,
+});
+export type DeviceCaseDeploymentStatusResponse = z.infer<
+  typeof DeviceCaseDeploymentStatusResponseSchema
+>;

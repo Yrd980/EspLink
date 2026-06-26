@@ -14,7 +14,15 @@ import {
   CapabilitySummarySchema,
   CaseCompatibilityQuerySchema,
   CaseCompatibilityResponseSchema,
+  CaseDeploymentListQuerySchema,
+  CaseDeploymentListResponseSchema,
+  CaseDeploymentSchema,
   CreateProvisioningSessionResponseSchema,
+  CreateCaseDeploymentRequestSchema,
+  CreateCaseDeploymentResponseSchema,
+  DeviceCaseDeploymentStatusRequestSchema,
+  DeviceCaseDeploymentStatusResponseSchema,
+  DeviceCaseDeploymentTaskResponseSchema,
   DeviceCapabilityReportRequestSchema,
   DeviceCapabilityReportResponseSchema,
   DeviceDetailResponseSchema,
@@ -47,6 +55,14 @@ registry.register('CapabilityRegistryResponse', CapabilityRegistryResponseSchema
 registry.register('CapabilitySummary', CapabilitySummarySchema);
 registry.register('CaseCompatibilityQuery', CaseCompatibilityQuerySchema);
 registry.register('CaseCompatibilityResponse', CaseCompatibilityResponseSchema);
+registry.register('CaseDeployment', CaseDeploymentSchema);
+registry.register('CreateCaseDeploymentRequest', CreateCaseDeploymentRequestSchema);
+registry.register('CreateCaseDeploymentResponse', CreateCaseDeploymentResponseSchema);
+registry.register('CaseDeploymentListQuery', CaseDeploymentListQuerySchema);
+registry.register('CaseDeploymentListResponse', CaseDeploymentListResponseSchema);
+registry.register('DeviceCaseDeploymentTaskResponse', DeviceCaseDeploymentTaskResponseSchema);
+registry.register('DeviceCaseDeploymentStatusRequest', DeviceCaseDeploymentStatusRequestSchema);
+registry.register('DeviceCaseDeploymentStatusResponse', DeviceCaseDeploymentStatusResponseSchema);
 registry.register('DeviceCapabilityReportRequest', DeviceCapabilityReportRequestSchema);
 registry.register('DeviceCapabilityReportResponse', DeviceCapabilityReportResponseSchema);
 registry.register('DeviceDetailResponse', DeviceDetailResponseSchema);
@@ -315,7 +331,6 @@ registry.registerPath({
 
 for (const path of [
   '/api/users',
-  '/api/case-deployments',
   '/api/admin/users',
   '/api/admin/cases',
   '/api/admin/case-deployments',
@@ -333,6 +348,26 @@ for (const path of [
     },
   });
 }
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/case-deployments',
+  request: {
+    query: CaseDeploymentListQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Current user case deployments',
+      content: {
+        'application/json': {
+          schema: CaseDeploymentListResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
 
 registry.registerPath({
   method: 'post',
@@ -430,36 +465,84 @@ registry.registerPath({
   },
 });
 
-for (const path of [
-  '/api/case-deployments',
-  '/api/device/case-deployments/{id}/status',
-]) {
-  registry.registerPath({
-    method: 'post',
-    path,
-    responses: {
-      201: {
-        description: 'Created',
-        content: {
-          'application/json': {
-            schema: z.record(z.string(), z.unknown()),
-          },
+registry.registerPath({
+  method: 'post',
+  path: '/api/case-deployments',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: CreateCaseDeploymentRequestSchema,
         },
       },
-      202: {
-        description: 'Accepted',
-        content: {
-          'application/json': {
-            schema: z.record(z.string(), z.unknown()),
-          },
-        },
-      },
-      401: UnauthorizedResponse,
     },
-  });
-}
+  },
+  responses: {
+    201: {
+      description: 'Created case deployment',
+      content: {
+        'application/json': {
+          schema: CreateCaseDeploymentResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+    409: ConflictResponse,
+  },
+});
 
-for (const path of ['/api/device/ota/tasks/current', '/api/device/case-deployments/tasks/current']) {
+registry.registerPath({
+  method: 'post',
+  path: '/api/device/case-deployments/{id}/status',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: DeviceCaseDeploymentStatusRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Updated device deployment status',
+      content: {
+        'application/json': {
+          schema: DeviceCaseDeploymentStatusResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+    404: {
+      description: 'Deployment not found for device',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/device/case-deployments/tasks/current',
+  responses: {
+    200: {
+      description: 'Current device case deployment task',
+      content: {
+        'application/json': {
+          schema: DeviceCaseDeploymentTaskResponseSchema,
+        },
+      },
+    },
+    401: UnauthorizedResponse,
+  },
+});
+
+for (const path of ['/api/device/ota/tasks/current']) {
   registry.registerPath({
     method: 'get',
     path,
