@@ -18,6 +18,10 @@ import {
   DeviceDetailResponseSchema,
   DeviceListResponseSchema,
   PageInfoSchema,
+  PublicCaseDetailResponseSchema,
+  PublicCaseListQuerySchema,
+  PublicCaseListResponseSchema,
+  PublicCaseSummarySchema,
   RegisterDeviceRequestSchema,
   RegisterDeviceResponseSchema,
 } from './http';
@@ -43,6 +47,10 @@ registry.register('DeviceCapabilityReportRequest', DeviceCapabilityReportRequest
 registry.register('DeviceCapabilityReportResponse', DeviceCapabilityReportResponseSchema);
 registry.register('DeviceDetailResponse', DeviceDetailResponseSchema);
 registry.register('AdminDeviceDetailResponse', AdminDeviceDetailResponseSchema);
+registry.register('PublicCaseSummary', PublicCaseSummarySchema);
+registry.register('PublicCaseListQuery', PublicCaseListQuerySchema);
+registry.register('PublicCaseListResponse', PublicCaseListResponseSchema);
+registry.register('PublicCaseDetailResponse', PublicCaseDetailResponseSchema);
 registry.register('CreateProvisioningSessionResponse', CreateProvisioningSessionResponseSchema);
 registry.register('RegisterDeviceRequest', RegisterDeviceRequestSchema);
 registry.register('RegisterDeviceResponse', RegisterDeviceResponseSchema);
@@ -146,11 +154,7 @@ registry.registerPath({
   },
 });
 
-for (const path of [
-  '/api/cases',
-  '/api/mall-recommendations',
-  '/api/capabilities/registry',
-]) {
+for (const path of ['/api/mall-recommendations', '/api/capabilities/registry']) {
   registry.registerPath({
     method: 'get',
     path,
@@ -168,6 +172,48 @@ for (const path of [
     },
   });
 }
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/cases',
+  request: {
+    query: PublicCaseListQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Published cases',
+      content: {
+        'application/json': {
+          schema: PublicCaseListResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/cases/{slug}',
+  responses: {
+    200: {
+      description: 'Published case detail projection',
+      content: {
+        'application/json': {
+          schema: PublicCaseDetailResponseSchema,
+        },
+      },
+    },
+    404: {
+      description: 'Published case not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+  },
+});
 
 for (const path of ['/api/devices', '/api/admin/devices']) {
   registry.registerPath({

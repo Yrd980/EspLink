@@ -25,7 +25,7 @@ import {
   deviceCapabilityRoutes,
   publicCapabilityRoutes,
 } from './modules/capabilities/routes';
-import { caseRoutes } from './modules/cases/routes';
+import { adminCaseRoutes, publicCaseRoutes } from './modules/cases/routes';
 import {
   caseDeploymentRoutes,
   deviceCaseDeploymentRoutes,
@@ -88,7 +88,7 @@ api.route('/devices', deviceRoutes);
 api.use('/provisioning/*', requireUserPrincipal);
 api.route('/provisioning', provisioningRoutes);
 api.route('/capabilities', publicCapabilityRoutes);
-api.route('/cases', caseRoutes);
+api.route('/cases', publicCaseRoutes);
 api.use('/case-deployments/*', requireUserPrincipal);
 api.route('/case-deployments', caseDeploymentRoutes);
 api.route('/mall-recommendations', mallRecommendationRoutes);
@@ -111,7 +111,7 @@ admin.use('/devices/*', async (c, next) => {
 });
 admin.route('/devices', adminDeviceRoutes);
 admin.use('/cases/*', requireAdminPermission('cases:manage'));
-admin.route('/cases', caseRoutes);
+admin.route('/cases', adminCaseRoutes);
 admin.use('/case-deployments/*', requireAdminPermission('cases:manage'));
 admin.route('/case-deployments', caseDeploymentRoutes);
 admin.use('/mall-recommendations/*', requireAdminPermission('recommendations:manage'));

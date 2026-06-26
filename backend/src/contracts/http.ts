@@ -191,3 +191,51 @@ export const BindDeviceResponseSchema = z.object({
   device: DeviceSummarySchema,
 });
 export type BindDeviceResponse = z.infer<typeof BindDeviceResponseSchema>;
+
+export const PublicMediaAssetSchema = z.object({
+  id: z.string().uuid(),
+  url: z.string().url(),
+  contentType: z.string(),
+  sizeBytes: z.number().int().nonnegative().nullable(),
+  checksumSha256: z.string().nullable(),
+});
+export type PublicMediaAsset = z.infer<typeof PublicMediaAssetSchema>;
+
+export const CaseCompatibilitySummarySchema = z.object({
+  supportedBoardTypes: z.array(z.string()),
+  requiredCapabilities: z.array(z.string()),
+  minimumFirmwareVersion: z.string().nullable(),
+});
+export type CaseCompatibilitySummary = z.infer<typeof CaseCompatibilitySummarySchema>;
+
+export const PublicCaseSummarySchema = z.object({
+  id: z.string().uuid(),
+  slug: z.string(),
+  title: z.string(),
+  summary: z.string().nullable(),
+  images: z.array(PublicMediaAssetSchema),
+  currentVersion: z.string().nullable(),
+  compatibilitySummary: CaseCompatibilitySummarySchema.nullable(),
+  recommendedFirmwareVersion: z.string().nullable(),
+  updatedAt: z.string().datetime(),
+});
+export type PublicCaseSummary = z.infer<typeof PublicCaseSummarySchema>;
+
+export const PublicCaseDetailSchema = PublicCaseSummarySchema.extend({
+  description: z.string().nullable(),
+});
+export type PublicCaseDetail = z.infer<typeof PublicCaseDetailSchema>;
+
+export const PublicCaseListQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type PublicCaseListQuery = z.infer<typeof PublicCaseListQuerySchema>;
+
+export const PublicCaseListResponseSchema = createPaginatedResponseSchema(PublicCaseSummarySchema);
+export type PublicCaseListResponse = z.infer<typeof PublicCaseListResponseSchema>;
+
+export const PublicCaseDetailResponseSchema = z.object({
+  case: PublicCaseDetailSchema,
+});
+export type PublicCaseDetailResponse = z.infer<typeof PublicCaseDetailResponseSchema>;
