@@ -1,10 +1,65 @@
 import { Hono } from 'hono';
+import { zValidator } from '@hono/zod-validator';
+import {
+  CreateFirmwareReleaseRequestSchema,
+  FirmwareReleaseListQuerySchema,
+} from '../../contracts/http';
+import { ApiError } from '../../lib/api-error';
 import { emptyPage } from '../../lib/pagination';
+import type { AppVariables } from '../../lib/principals';
+import { jsonValidator } from '../../lib/zod-validator';
+import {
+  createFirmwareRelease,
+  getCurrentDeviceOtaTask,
+  listFirmwareReleases,
+  publishFirmwareRelease,
+} from './service';
 
 export const otaRoutes = new Hono()
   .get('/releases', (c) => c.json(emptyPage()))
   .get('/tasks/current', (c) => c.json({ task: null }));
 
-export const adminOtaRoutes = new Hono().get('/releases', (c) => c.json(emptyPage()));
+export const adminOtaRoutes = new Hono<{ Variables: AppVariables }>()
+  .get(
+    '/releases',
+    zValidator('query', FirmwareReleaseListQuerySchema, (result) => {
+      if (!result.success) {
+        throw new ApiError(400, 'validation_failed', 'Query validation failed', {
+          issues: result.error.issues,
+        });
+      }
+    }),
+    async (c) => {
+      const query = c.req.valid('query');
+      return c.json(await listFirmwareReleases(query));
+    },
+  )
+  .post('/releases', jsonValidator(CreateFirmwareReleaseRequestSchema), async (c) => {
+    const principal = c.get('adminPrincipal')!;
+    const body = c.req.valid('json');
 
-export const deviceOtaRoutes = new Hono().get('/tasks/current', (c) => c.json({ task: null }));
+    return c.json(
+      await createFirmwareRelease({
+        body,
+        principal,
+        requestId: c.get('requestId'),
+      }),
+      201,
+    );
+  })
+  .post('/releases/:id/publish', async (c) => {
+    const principal = c.get('adminPrincipal')!;
+
+    return c.json(
+      await publishFirmwareRelease({
+        id: c.req.param('id'),
+        principal,
+        requestId: c.get('requestId'),
+      }),
+    );
+  });
+
+export const deviceOtaRoutes = new Hono<{ Variables: AppVariables }>().get('/tasks/current', async (c) => {
+  const principal = c.get('devicePrincipal')!;
+  return c.json(await getCurrentDeviceOtaTask(principal.deviceId));
+});

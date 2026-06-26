@@ -122,6 +122,7 @@ admin.use('/mall-recommendations/*', requireAdminPermission('recommendations:man
 admin.route('/mall-recommendations', adminMallRecommendationRoutes);
 admin.use('/media-assets/*', requireAdminPermission('cases:manage'));
 admin.route('/media-assets', mediaAssetRoutes);
+admin.use('/ota', requireAdminPermission('ota:manage'));
 admin.use('/ota/*', requireAdminPermission('ota:manage'));
 admin.route('/ota', adminOtaRoutes);
 admin.use('/audit/*', requireAdminPermission('audit:read'));

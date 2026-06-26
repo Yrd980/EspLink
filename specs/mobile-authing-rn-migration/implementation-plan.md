@@ -295,4 +295,5 @@
 5. Device-specific Case Compatibility 已进入 Hono 主路径：用户携带 Authing token 按 owned device 查询兼容性，后端基于 Published Case Version 和 Capability Summary 返回稳定 reason enum。
 6. Case Deployments 已进入 Hono 主路径：用户创建和分页查看自己的部署，设备通过 Device Credential 拉取自己的当前任务并上报状态，成功才切换 Active Case，失败不改变 Active Case。
 7. Mall Recommendations 已进入 Hono 主路径：匿名只读取 `published` recommendations，公共响应只暴露 backend media URL 和 metadata；Admin 可创建/编辑状态、排序和 CTA，并写 Audit Log。
-8. 下一步推进 OTA 和 admin 页面接入。
+8. OTA Minimal 已进入 Hono 主路径：Admin 可创建/发布 Firmware Release 并写 Audit Log，发布通过 active channel 指针生效；Device Credential 可拉取适用于自身 board/channel 的当前 OTA task。
+9. 下一步推进 Audit Log 查询和 admin 页面接入。

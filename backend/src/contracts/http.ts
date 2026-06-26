@@ -444,3 +444,65 @@ export const AdminMallRecommendationResponseSchema = z.object({
 export type AdminMallRecommendationResponse = z.infer<
   typeof AdminMallRecommendationResponseSchema
 >;
+
+export const FirmwareReleaseSchema = z.object({
+  id: z.string().uuid(),
+  version: z.string(),
+  boardType: z.string(),
+  releaseChannel: z.string(),
+  lifecycleStatus: PublicationLifecycleStatusSchema,
+  artifactUrl: z.string().url(),
+  checksumSha256: z.string(),
+  sizeBytes: z.number().int().nonnegative(),
+  releaseNotes: z.string().nullable(),
+  publishedAt: z.string().datetime().nullable(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type FirmwareRelease = z.infer<typeof FirmwareReleaseSchema>;
+
+export const FirmwareReleaseListQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type FirmwareReleaseListQuery = z.infer<typeof FirmwareReleaseListQuerySchema>;
+
+export const FirmwareReleaseListResponseSchema = createPaginatedResponseSchema(FirmwareReleaseSchema);
+export type FirmwareReleaseListResponse = z.infer<typeof FirmwareReleaseListResponseSchema>;
+
+export const CreateFirmwareReleaseRequestSchema = z.object({
+  version: z.string().min(1).max(64),
+  boardType: z.string().min(1).max(64),
+  releaseChannel: z.string().min(1).max(32).default('stable'),
+  artifactUrl: z.string().url(),
+  artifactStorageKey: z.string().min(1),
+  checksumSha256: z.string().min(1).max(128),
+  sizeBytes: z.number().int().nonnegative(),
+  releaseNotes: z.string().max(4096).nullable().optional(),
+});
+export type CreateFirmwareReleaseRequest = z.infer<
+  typeof CreateFirmwareReleaseRequestSchema
+>;
+
+export const FirmwareReleaseResponseSchema = z.object({
+  release: FirmwareReleaseSchema,
+});
+export type FirmwareReleaseResponse = z.infer<typeof FirmwareReleaseResponseSchema>;
+
+export const DeviceOtaTaskResponseSchema = z.object({
+  task: z
+    .object({
+      firmwareReleaseId: z.string().uuid(),
+      version: z.string(),
+      boardType: z.string(),
+      releaseChannel: z.string(),
+      artifact: z.object({
+        downloadUrl: z.string().url(),
+        checksumSha256: z.string(),
+        sizeBytes: z.number().int().nonnegative(),
+        contentType: z.string().default('application/octet-stream'),
+      }),
+    })
+    .nullable(),
+});
+export type DeviceOtaTaskResponse = z.infer<typeof DeviceOtaTaskResponseSchema>;

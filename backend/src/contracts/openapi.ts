@@ -23,6 +23,7 @@ import {
   CreateProvisioningSessionResponseSchema,
   CreateCaseDeploymentRequestSchema,
   CreateCaseDeploymentResponseSchema,
+  CreateFirmwareReleaseRequestSchema,
   CreateMallRecommendationRequestSchema,
   DeviceCaseDeploymentStatusRequestSchema,
   DeviceCaseDeploymentStatusResponseSchema,
@@ -30,7 +31,12 @@ import {
   DeviceCapabilityReportRequestSchema,
   DeviceCapabilityReportResponseSchema,
   DeviceDetailResponseSchema,
+  DeviceOtaTaskResponseSchema,
   DeviceListResponseSchema,
+  FirmwareReleaseListQuerySchema,
+  FirmwareReleaseListResponseSchema,
+  FirmwareReleaseResponseSchema,
+  FirmwareReleaseSchema,
   PageInfoSchema,
   PublicCaseDetailResponseSchema,
   PublicCaseListQuerySchema,
@@ -68,6 +74,12 @@ registry.register('AdminMallRecommendationListResponse', AdminMallRecommendation
 registry.register('AdminMallRecommendationResponse', AdminMallRecommendationResponseSchema);
 registry.register('CreateMallRecommendationRequest', CreateMallRecommendationRequestSchema);
 registry.register('UpdateMallRecommendationRequest', UpdateMallRecommendationRequestSchema);
+registry.register('FirmwareRelease', FirmwareReleaseSchema);
+registry.register('FirmwareReleaseListQuery', FirmwareReleaseListQuerySchema);
+registry.register('FirmwareReleaseListResponse', FirmwareReleaseListResponseSchema);
+registry.register('CreateFirmwareReleaseRequest', CreateFirmwareReleaseRequestSchema);
+registry.register('FirmwareReleaseResponse', FirmwareReleaseResponseSchema);
+registry.register('DeviceOtaTaskResponse', DeviceOtaTaskResponseSchema);
 registry.register('DeviceListResponse', DeviceListResponseSchema);
 registry.register('CapabilityRegistryResponse', CapabilityRegistryResponseSchema);
 registry.register('CapabilitySummary', CapabilitySummarySchema);
@@ -395,7 +407,6 @@ for (const path of [
   '/api/admin/cases',
   '/api/admin/case-deployments',
   '/api/admin/media-assets',
-  '/api/admin/ota/releases',
   '/api/admin/audit/logs',
 ]) {
   registry.registerPath({
@@ -425,6 +436,76 @@ registry.registerPath({
     },
     400: ValidationFailedResponse,
     401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/admin/ota/releases',
+  request: {
+    query: FirmwareReleaseListQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Admin firmware release list',
+      content: {
+        'application/json': {
+          schema: FirmwareReleaseListResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/admin/ota/releases',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: CreateFirmwareReleaseRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Created firmware release',
+      content: {
+        'application/json': {
+          schema: FirmwareReleaseResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/admin/ota/releases/{id}/publish',
+  responses: {
+    200: {
+      description: 'Published firmware release',
+      content: {
+        'application/json': {
+          schema: FirmwareReleaseResponseSchema,
+        },
+      },
+    },
+    401: UnauthorizedResponse,
+    404: {
+      description: 'Firmware release not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
   },
 });
 
@@ -680,23 +761,21 @@ registry.registerPath({
   },
 });
 
-for (const path of ['/api/device/ota/tasks/current']) {
-  registry.registerPath({
-    method: 'get',
-    path,
-    responses: {
-      200: {
-        description: 'Current device task',
-        content: {
-          'application/json': {
-            schema: z.object({ task: z.unknown().nullable() }),
-          },
+registry.registerPath({
+  method: 'get',
+  path: '/api/device/ota/tasks/current',
+  responses: {
+    200: {
+      description: 'Current device OTA task',
+      content: {
+        'application/json': {
+          schema: DeviceOtaTaskResponseSchema,
         },
       },
-      401: UnauthorizedResponse,
     },
-  });
-}
+    401: UnauthorizedResponse,
+  },
+});
 
 export function createOpenApiDocument() {
   const generator = new OpenApiGeneratorV31(registry.definitions);
