@@ -1,16 +1,16 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "CommonJS",
-    "moduleResolution": "Node",
-    "allowJs": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowJs": false,
     "checkJs": false,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": false,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "strict": false,
+    "strict": true,
     "moduleDetection": "force",
     "types": ["node"],
     "ignoreDeprecations": "5.0"

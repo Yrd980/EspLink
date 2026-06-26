@@ -20,4 +20,5 @@ bun run db:studio
 ## 说明
 
 - 当前仓库不再以 Prisma 作为数据库层。
+- 当前迁移分支使用 clean-start schema，不导入旧小程序、订单、地址、支付、履约或 legacy admin 数据。
 - 数据库、迁移和脚本统一通过 Bun 执行。

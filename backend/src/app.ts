@@ -1,70 +1,125 @@
-import 'dotenv/config';
-import http from 'node:http';
-import express from 'express';
-import cors from 'cors';
-import morgan from 'morgan';
-import path from 'node:path';
-import requestId from './middleware/requestId';
-import errorHandler from './middleware/errorHandler';
-import routes from './routes';
-import eslinkRoutes from './routes/esplink';
-import wsManager from './ws/deviceWsManager';
-import { getUploadDir } from './services/firmwareArtifactService';
-import { assertProductionTransportConfig } from './services/productionConfigValidation';
-import heartbeatChecker from './jobs/heartbeatChecker';
-import usageAggregator from './jobs/usageAggregator';
-import cleanupOldUsageLogs from './jobs/cleanupOldUsageLogs';
+import { serve } from '@hono/node-server';
+import { cors } from 'hono/cors';
+import { logger } from 'hono/logger';
+import { Hono } from 'hono';
+import { env } from './env';
+import { createOpenApiDocument } from './contracts/openapi';
+import { ApiError, jsonApiError } from './lib/api-error';
+import { requestId } from './lib/request-id';
+import {
+  requireAdminPrincipal,
+  requireDevicePrincipal,
+  requireUserPrincipal,
+} from './lib/auth-guards';
+import { healthRoutes } from './modules/health/routes';
+import { authRoutes } from './modules/auth/routes';
+import { userRoutes } from './modules/users/routes';
+import { deviceRoutes } from './modules/devices/routes';
+import { provisioningRoutes } from './modules/provisioning/routes';
+import { capabilityRoutes } from './modules/capabilities/routes';
+import { caseRoutes } from './modules/cases/routes';
+import {
+  caseDeploymentRoutes,
+  deviceCaseDeploymentRoutes,
+} from './modules/case-deployments/routes';
+import { mallRecommendationRoutes } from './modules/mall-recommendations/routes';
+import { mediaAssetRoutes } from './modules/media-assets/routes';
+import { adminOtaRoutes, deviceOtaRoutes, otaRoutes } from './modules/ota/routes';
+import { auditRoutes } from './modules/audit/routes';
+import { adminAuthRoutes } from './modules/admin-auth/routes';
 
-const app = express();
+type Variables = {
+  requestId: string;
+};
 
+export const app = new Hono<{ Variables: Variables }>();
+
+app.use('*', requestId);
+app.use('*', logger());
 app.use(
+  '*',
   cors({
-    origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : '*',
-    credentials: true,
-  })
+    origin: env.CORS_ORIGIN ? env.CORS_ORIGIN.split(',') : '*',
+    credentials: env.CORS_ORIGIN !== '*',
+  }),
 );
 
-app.use(morgan('[:date[iso]] :method :url :status :response-time ms'));
-app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: false }));
-app.use(requestId);
-
-app.use('/api/v1', routes);
-app.use('/api', eslinkRoutes);
-app.use('/firmware', express.static(getUploadDir()));
-
-const frontendDist = path.join(__dirname, '../admin-frontend/dist');
-app.use(express.static(frontendDist));
-
-app.get('*', (req, res, next) => {
-  if (req.path.startsWith('/api')) return next();
-  res.sendFile(path.join(frontendDist, 'index.html'));
-});
-
-app.use(errorHandler);
-
-const PORT = Number.parseInt(process.env.PORT || '8088', 10);
-
-if (require.main === module) {
-  try {
-    assertProductionTransportConfig();
-  } catch (err) {
-    console.error(`[Config] ${(err as Error).message}`);
-    process.exit(1);
+app.onError((err, c) => {
+  if (err instanceof ApiError) {
+    return jsonApiError(c, err);
   }
 
-  const server = http.createServer(app);
-  wsManager.setup(server);
+  console.error(err);
 
-  server.listen(PORT, () => {
-    console.log(`[Server] 小氧AI后台API 启动，端口 ${PORT}`);
-    console.log(`[Server] 环境: ${process.env.NODE_ENV || 'development'}`);
+  return c.json(
+    {
+      code: 'internal_error',
+      message: 'Unexpected server error',
+      requestId: c.get('requestId') ?? 'unknown',
+    },
+    500,
+  );
+});
 
-    heartbeatChecker.start();
-    usageAggregator.start();
-    cleanupOldUsageLogs.start();
-    console.log('[Jobs] 定时任务已启动');
-  });
+app.notFound((c) =>
+  c.json(
+    {
+      code: 'not_found',
+      message: 'Route not found',
+      requestId: c.get('requestId') ?? 'unknown',
+    },
+    404,
+  ),
+);
+
+app.route('/health', healthRoutes);
+app.get('/openapi.json', (c) => c.json(createOpenApiDocument()));
+
+const api = new Hono<{ Variables: Variables }>();
+api.route('/auth', authRoutes);
+api.use('/users/*', requireUserPrincipal);
+api.route('/users', userRoutes);
+api.use('/devices/*', requireUserPrincipal);
+api.route('/devices', deviceRoutes);
+api.use('/provisioning/*', requireUserPrincipal);
+api.route('/provisioning', provisioningRoutes);
+api.route('/capabilities', capabilityRoutes);
+api.route('/cases', caseRoutes);
+api.use('/case-deployments/*', requireUserPrincipal);
+api.route('/case-deployments', caseDeploymentRoutes);
+api.route('/mall-recommendations', mallRecommendationRoutes);
+api.route('/ota', otaRoutes);
+
+const deviceApi = new Hono<{ Variables: Variables }>();
+deviceApi.use('*', requireDevicePrincipal);
+deviceApi.route('/ota', deviceOtaRoutes);
+deviceApi.route('/case-deployments', deviceCaseDeploymentRoutes);
+deviceApi.route('/capabilities', capabilityRoutes);
+
+const admin = new Hono<{ Variables: Variables }>();
+admin.use('*', requireAdminPrincipal);
+admin.route('/auth', adminAuthRoutes);
+admin.route('/users', userRoutes);
+admin.route('/devices', deviceRoutes);
+admin.route('/cases', caseRoutes);
+admin.route('/case-deployments', caseDeploymentRoutes);
+admin.route('/mall-recommendations', mallRecommendationRoutes);
+admin.route('/media-assets', mediaAssetRoutes);
+admin.route('/ota', adminOtaRoutes);
+admin.route('/audit', auditRoutes);
+
+app.route('/api/admin', admin);
+app.route('/api/device', deviceApi);
+app.route('/api', api);
+
+if (import.meta.main) {
+  serve(
+    {
+      fetch: app.fetch,
+      port: env.PORT,
+    },
+    () => {
+      console.log(`[Server] EspLink Hono API listening on ${env.PORT}`);
+    },
+  );
 }
-
-export default app;

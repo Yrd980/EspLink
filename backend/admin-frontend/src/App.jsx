@@ -4,12 +4,7 @@ import { useAuthStore } from './store';
 import AppLayout from './components/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
-import Tenants from './pages/Tenants';
-import ApiKeys from './pages/ApiKeys';
-import Devices from './pages/Devices';
-import Firmware from './pages/Firmware';
-import Usage from './pages/Usage';
-import LlmConfig from './pages/LlmConfig';
+import AdminPlaceholder from './pages/AdminPlaceholder';
 
 function RequireAuth({ children }) {
   const token = useAuthStore((s) => s.token);
@@ -24,12 +19,13 @@ export default function App() {
         <Route path="/" element={<RequireAuth><AppLayout /></RequireAuth>}>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<Dashboard />} />
-          <Route path="tenants" element={<Tenants />} />
-          <Route path="keys" element={<ApiKeys />} />
-          <Route path="devices" element={<Devices />} />
-          <Route path="firmware" element={<Firmware />} />
-          <Route path="usage" element={<Usage />} />
-          <Route path="llm-config" element={<LlmConfig />} />
+          <Route path="cases" element={<AdminPlaceholder title="Cases" />} />
+          <Route path="case-deployments" element={<AdminPlaceholder title="Case Deployments" />} />
+          <Route path="mall-recommendations" element={<AdminPlaceholder title="Mall Recommendations" />} />
+          <Route path="media-assets" element={<AdminPlaceholder title="Media Assets" />} />
+          <Route path="devices" element={<AdminPlaceholder title="Devices" />} />
+          <Route path="ota" element={<AdminPlaceholder title="OTA" />} />
+          <Route path="audit" element={<AdminPlaceholder title="Audit Log" />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

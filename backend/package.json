@@ -1,7 +1,7 @@
 {
   "name": "xiaozhi-admin-backend",
   "version": "1.0.0",
-  "description": "小氧AI后台管理系统 - 后端API",
+  "description": "EspLink Hono API",
   "main": "src/app.ts",
   "packageManager": "bun@1.2.17",
   "scripts": {
@@ -12,28 +12,22 @@
     "db:migrate": "bunx drizzle-kit migrate",
     "db:generate": "bunx drizzle-kit generate",
     "db:studio": "bunx drizzle-kit studio",
-    "seed:commerce-market": "bun run scripts/seed-commerce-market.ts"
+    "contracts:check": "bun run src/contracts/check.ts"
   },
   "dependencies": {
-    "bcryptjs": "^2.4.3",
-    "cors": "^2.8.5",
+    "@asteasolutions/zod-to-openapi": "^7.3.4",
+    "@hono/node-server": "^1.14.4",
+    "@hono/zod-validator": "^0.7.0",
     "dotenv": "^16.4.5",
     "drizzle-orm": "^0.44.2",
-    "express": "^4.22.1",
-    "ioredis": "^5.3.2",
-    "jsonwebtoken": "^9.0.2",
-    "morgan": "^1.10.0",
-    "node-cron": "^3.0.3",
-    "openai": "^6.36.0",
+    "hono": "^4.8.4",
+    "jose": "^5.10.0",
     "pg": "^8.16.3",
-    "uuid": "^9.0.1",
-    "ws": "^8.20.0"
+    "zod": "^3.25.67"
   },
   "devDependencies": {
-    "@types/express": "^5.0.3",
-    "@types/jsonwebtoken": "^9.0.10",
-    "@types/morgan": "^1.9.9",
     "@types/node": "^24.1.0",
+    "@types/pg": "^8.20.0",
     "drizzle-kit": "^0.31.4",
     "typescript": "^5.8.3"
   }

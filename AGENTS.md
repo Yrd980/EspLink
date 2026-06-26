@@ -11,7 +11,7 @@
 - `ARCHITECTURE.md`：当前系统架构，只描述“现在真实是什么”。
 - `specs/`：需求、技术决议、实施计划，只描述“未来要怎么做”。
 - `docs/`：过程文档、记录、索引，只描述“某次发生了什么”。
-- `backend/docs/` 和 `esplink-app/docs/`：各模块自己的说明文档，只放模块级设计和交接内容。
+- `backend/docs/`：后端模块自己的说明文档，只放模块级设计和交接内容。
 
 ## 工作规则
 
@@ -23,8 +23,7 @@
 
 ## 目录职责
 
-- `backend/`：后端 API、WebSocket、OTA、管理后台，目标技术栈是 `PostgreSQL + Drizzle ORM + Bun`。
-- `esplink-app/`：微信小程序，当前作为迁移对照和能力参考。
+- `backend/`：后端 API、WebSocket、OTA、管理后台，目标技术栈是 `Hono + PostgreSQL + Drizzle ORM + Bun`。
 - `esplink-firmware/`：ESP32-S3 固件。
 - `config/`：部署和环境配置。
 - `specs/`：迁移需求、技术栈决议、实施计划。
@@ -32,9 +31,9 @@
 
 ## 当前迁移方向
 
-- 移动端从微信小程序迁移到 `React Native + Expo`。
+- 移动端迁移到 `React Native + Expo`，旧微信小程序源码已从当前迁移分支移除。
 - 后端从当前实现演进到 `Hono + PostgreSQL + Drizzle ORM + Bun` 的技术路线，并统一通过 `Docker Compose` 启动依赖服务。
-- 固件保留，先不重写。
+- 固件不重写，只允许为 provisioning session 增加最小协议字段。
 - 管理后台继续保留为 Web 端。
 
 ## 需要先看的文档
@@ -49,6 +48,20 @@
 ## 变更约束
 
 - 不要在根文档里同时写“现状、规划、复盘、实施步骤”四种内容。
-- 不要修改固件、后端或小程序时顺手改根级文档，除非本次任务明确需要。
-- 不要假设旧的微信小程序实现仍然是最终形态。
+- 不要修改固件或后端时顺手改根级文档，除非本次任务明确需要。
+- 不要重新引入旧微信小程序作为移动端目标。
 - 不要硬编码临时密钥或账号信息到文档或配置里。
+
+## Agent skills
+
+### Issue tracker
+
+Issues and PRDs for this repo live as GitHub issues. External pull requests are part of the triage surface. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the default label vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout: one root `CONTEXT.md` plus `docs/adr/` for architectural decisions. See `docs/agents/domain.md`.

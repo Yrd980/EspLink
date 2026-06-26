@@ -18,7 +18,6 @@
 - `ARCHITECTURE.md`：当前架构。
 - `specs/`：需求、技术决议、实施计划。
 - `backend/docs/`：后端相关设计、记录、runbook。
-- `esplink-app/docs/`：移动端相关产品说明和设计。
 
 ## 写文档的规则
 
@@ -31,7 +30,6 @@
 ## 当前重要文档
 
 - [后端文档索引](../backend/docs/README.md)
-- [移动端产品与设计](../esplink-app/docs/2026-06-25-mobile-product-and-design.md)
 - [管理后台产品与设计](../backend/docs/2026-06-25-admin-frontend-product-and-design.md)
 - [移动端迁移需求](../specs/mobile-authing-rn-migration/requirements.md)
 - [移动端技术栈决议](../specs/mobile-authing-rn-migration/technical-stack.md)

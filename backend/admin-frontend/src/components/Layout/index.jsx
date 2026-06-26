@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { Layout, Menu, Avatar, Dropdown, theme } from 'antd';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
-  DashboardOutlined, TeamOutlined, KeyOutlined, MobileOutlined,
-  BarChartOutlined, LogoutOutlined, UserOutlined, RobotOutlined,
-  ApiOutlined, CloudUploadOutlined,
+  DashboardOutlined, MobileOutlined, LogoutOutlined, UserOutlined, RobotOutlined,
+  CloudUploadOutlined, AppstoreOutlined, FileImageOutlined, AuditOutlined,
+  DeploymentUnitOutlined, ShoppingOutlined,
 } from '@ant-design/icons';
 import { useAuthStore } from '../../store';
 
@@ -12,12 +12,13 @@ const { Sider, Header, Content } = Layout;
 
 const navItems = [
   { key: '/dashboard', icon: <DashboardOutlined />, label: '仪表盘' },
-  { key: '/tenants', icon: <TeamOutlined />, label: '租户管理' },
-  { key: '/keys', icon: <KeyOutlined />, label: 'API Key' },
+  { key: '/cases', icon: <AppstoreOutlined />, label: '案例' },
+  { key: '/case-deployments', icon: <DeploymentUnitOutlined />, label: '案例部署' },
+  { key: '/mall-recommendations', icon: <ShoppingOutlined />, label: '商城推荐' },
+  { key: '/media-assets', icon: <FileImageOutlined />, label: '媒体资产' },
   { key: '/devices', icon: <MobileOutlined />, label: '设备管理' },
-  { key: '/firmware', icon: <CloudUploadOutlined />, label: '固件发布' },
-  { key: '/usage', icon: <BarChartOutlined />, label: '用量统计' },
-  { key: '/llm-config', icon: <ApiOutlined />, label: '模型配置' },
+  { key: '/ota', icon: <CloudUploadOutlined />, label: 'OTA' },
+  { key: '/audit', icon: <AuditOutlined />, label: '审计日志' },
 ];
 
 export default function AppLayout() {
@@ -37,7 +38,7 @@ export default function AppLayout() {
       <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} theme="dark">
         <div style={{ height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
           <RobotOutlined style={{ color: '#1677ff', fontSize: 22 }} />
-          {!collapsed && <span style={{ color: '#fff', fontWeight: 600, fontSize: 15 }}>小氧AI管理</span>}
+          {!collapsed && <span style={{ color: '#fff', fontWeight: 600, fontSize: 15 }}>EspLink Admin</span>}
         </div>
         <Menu
           theme="dark"

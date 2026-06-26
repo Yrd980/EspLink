@@ -6,7 +6,6 @@
 
 - `esplink-firmware/`：ESP32-S3 固件
 - `backend/`：后端 API、WebSocket、OTA、管理后台
-- `esplink-app/`：微信小程序客户端，当前作为移动端迁移对照
 - `backend/admin-frontend/`：Web 端管理后台
 
 ## 现状架构
@@ -15,13 +14,13 @@
 管理后台 Web ──→ backend/ API / WebSocket / OTA
                       ▲
                       │ HTTP / WebSocket
-微信小程序 ──BLE──→ ESP32-S3 固件
+ESP32-S3 固件 ────────┘
 ```
 
 ### 固件
 
 - 负责 BLE 配网、WiFi 连接、设备注册、WebSocket、OTA 和恢复出厂。
-- 作为硬件底座保留，不纳入这次移动端重写。
+- 作为硬件底座保留；迁移期允许的协议变化见 `specs/mobile-authing-rn-migration/`。
 
 ### 后端
 
@@ -35,18 +34,17 @@
 - 负责设备、固件、租户、Key、用量和模型配置。
 - 继续作为 Web 应用保留。
 
-### 微信小程序
+### 移动端
 
-- 负责设备扫描、BluFi 配网、绑定、案例、商城、地址和订单。
-- 作为当前移动端实现保留到 RN 迁移完成。
+- 旧微信小程序源码已从当前迁移分支移除。
+- 新移动端目标是 `Expo + React Native`，尚未在当前架构中落地为可运行客户端。
 
 ## 迁移方向
 
 - 新移动端：`Expo + React Native`
 - 新后端：`Hono + PostgreSQL + Drizzle ORM + Bun`
 - 依赖启动：`Docker Compose`
-- 现有小程序：迁移期对照和兼容参考
-- 固件：保留
+- 固件：保留，provisioning session 最小协议字段改动见迁移规格
 
 ## 阅读顺序
 

@@ -11,7 +11,6 @@ RUN bun install --frozen-lockfile
 
 COPY drizzle.config.ts ./
 COPY src/ ./src/
-COPY scripts/ ./scripts/
 COPY db/ ./db/
 COPY admin-frontend/ ./admin-frontend/
 
