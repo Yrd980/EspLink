@@ -62,6 +62,93 @@ export type DeviceSummary = z.infer<typeof DeviceSummarySchema>;
 export const DeviceListResponseSchema = createPaginatedResponseSchema(DeviceSummarySchema);
 export type DeviceListResponse = z.infer<typeof DeviceListResponseSchema>;
 
+export const CommandAvailabilitySchema = z.record(
+  z.string(),
+  z.object({
+    available: z.boolean(),
+    reason: z.string().nullable(),
+  }),
+);
+
+export const CapabilitySummarySchema = z.object({
+  boardType: z.string().nullable(),
+  firmwareVersion: z.string().nullable(),
+  supportedCapabilities: z.array(z.string()),
+  commandAvailability: CommandAvailabilitySchema,
+  caseCompatibilityInputs: z.object({
+    boardType: z.string().nullable(),
+    firmwareVersion: z.string().nullable(),
+    capabilities: z.array(z.string()),
+  }),
+});
+export type CapabilitySummary = z.infer<typeof CapabilitySummarySchema>;
+
+export const CapabilityRegistryResponseSchema = z.object({
+  capabilities: z.array(
+    z.object({
+      boardType: z.string(),
+      supportedCapabilities: z.array(z.string()),
+      commands: z.array(z.string()),
+    }),
+  ),
+});
+export type CapabilityRegistryResponse = z.infer<typeof CapabilityRegistryResponseSchema>;
+
+export const DeviceCapabilityReportRequestSchema = z.object({
+  boardType: z.string().min(1).max(64),
+  firmwareVersion: z.string().min(1).max(64),
+  rawFacts: z.record(z.string(), z.unknown()),
+});
+export type DeviceCapabilityReportRequest = z.infer<
+  typeof DeviceCapabilityReportRequestSchema
+>;
+
+export const DeviceCapabilityReportResponseSchema = z.object({
+  report: z.object({
+    id: z.string().uuid(),
+    deviceId: z.string().uuid(),
+    boardType: z.string(),
+    firmwareVersion: z.string(),
+    reportedAt: z.string().datetime(),
+  }),
+  capabilitySummary: CapabilitySummarySchema,
+});
+export type DeviceCapabilityReportResponse = z.infer<
+  typeof DeviceCapabilityReportResponseSchema
+>;
+
+export const ActiveCaseSummarySchema = z.object({
+  caseId: z.string().uuid(),
+  slug: z.string(),
+  title: z.string(),
+  caseVersionId: z.string().uuid(),
+  version: z.string(),
+});
+export type ActiveCaseSummary = z.infer<typeof ActiveCaseSummarySchema>;
+
+export const DeviceDetailResponseSchema = z.object({
+  device: DeviceSummarySchema,
+  capabilitySummary: CapabilitySummarySchema,
+  activeCase: ActiveCaseSummarySchema.nullable(),
+});
+export type DeviceDetailResponse = z.infer<typeof DeviceDetailResponseSchema>;
+
+export const AdminDeviceDetailResponseSchema = DeviceDetailResponseSchema.extend({
+  device: DeviceSummarySchema.extend({
+    ownerUserId: z.string().uuid().nullable(),
+  }),
+  latestCapabilityReport: z
+    .object({
+      id: z.string().uuid(),
+      boardType: z.string().nullable(),
+      firmwareVersion: z.string().nullable(),
+      reportedAt: z.string().datetime(),
+      rawFacts: z.record(z.string(), z.unknown()),
+    })
+    .nullable(),
+});
+export type AdminDeviceDetailResponse = z.infer<typeof AdminDeviceDetailResponseSchema>;
+
 export const CreateProvisioningSessionResponseSchema = z.object({
   id: z.string().uuid(),
   expiresAt: z.string().datetime(),

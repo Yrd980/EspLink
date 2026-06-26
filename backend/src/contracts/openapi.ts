@@ -5,11 +5,17 @@ import {
 import { z } from './zod';
 import {
   AdminAuthMeResponseSchema,
+  AdminDeviceDetailResponseSchema,
   ApiErrorSchema,
   AuthMeResponseSchema,
   BindDeviceRequestSchema,
   BindDeviceResponseSchema,
+  CapabilityRegistryResponseSchema,
+  CapabilitySummarySchema,
   CreateProvisioningSessionResponseSchema,
+  DeviceCapabilityReportRequestSchema,
+  DeviceCapabilityReportResponseSchema,
+  DeviceDetailResponseSchema,
   DeviceListResponseSchema,
   PageInfoSchema,
   RegisterDeviceRequestSchema,
@@ -31,6 +37,12 @@ registry.register('PageInfo', PageInfoSchema);
 registry.register('AuthMeResponse', AuthMeResponseSchema);
 registry.register('AdminAuthMeResponse', AdminAuthMeResponseSchema);
 registry.register('DeviceListResponse', DeviceListResponseSchema);
+registry.register('CapabilityRegistryResponse', CapabilityRegistryResponseSchema);
+registry.register('CapabilitySummary', CapabilitySummarySchema);
+registry.register('DeviceCapabilityReportRequest', DeviceCapabilityReportRequestSchema);
+registry.register('DeviceCapabilityReportResponse', DeviceCapabilityReportResponseSchema);
+registry.register('DeviceDetailResponse', DeviceDetailResponseSchema);
+registry.register('AdminDeviceDetailResponse', AdminDeviceDetailResponseSchema);
 registry.register('CreateProvisioningSessionResponse', CreateProvisioningSessionResponseSchema);
 registry.register('RegisterDeviceRequest', RegisterDeviceRequestSchema);
 registry.register('RegisterDeviceResponse', RegisterDeviceResponseSchema);
@@ -148,7 +160,7 @@ for (const path of [
             description: 'Capability registry',
             content: {
               'application/json': {
-                schema: z.object({ capabilities: z.array(z.unknown()) }),
+                schema: CapabilityRegistryResponseSchema,
               },
             },
           }
@@ -174,6 +186,62 @@ for (const path of ['/api/devices', '/api/admin/devices']) {
     },
   });
 }
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/devices/{id}',
+  responses: {
+    200: {
+      description: 'Owned device detail with backend-normalized capability summary',
+      content: {
+        'application/json': {
+          schema: DeviceDetailResponseSchema,
+        },
+      },
+    },
+    401: UnauthorizedResponse,
+    404: {
+      description: 'Device not found or not owned',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/admin/devices/{id}',
+  responses: {
+    200: {
+      description: 'Admin device detail with latest capability report summary',
+      content: {
+        'application/json': {
+          schema: AdminDeviceDetailResponseSchema,
+        },
+      },
+    },
+    401: UnauthorizedResponse,
+    403: {
+      description: 'Forbidden',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+    404: {
+      description: 'Device not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+  },
+});
 
 for (const path of [
   '/api/users',
@@ -263,6 +331,32 @@ registry.registerPath({
     400: ValidationFailedResponse,
     401: UnauthorizedResponse,
     409: ConflictResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/device/capabilities/report',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: DeviceCapabilityReportRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Recorded the current device capability facts',
+      content: {
+        'application/json': {
+          schema: DeviceCapabilityReportResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
   },
 });
 

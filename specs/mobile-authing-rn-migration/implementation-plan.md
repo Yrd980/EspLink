@@ -290,5 +290,5 @@
 
 1. 用真实 Authing access token 验证 `/api/auth/me`、`/api/provisioning/sessions`、`/api/devices` 和 `/api/devices/bind` 成功路径。
 2. 把固件注册请求切到 `/api/device/registrations`，并把移动端 provisioning session id 通过 BluFi 传给设备。
-3. 推进 capability report / summary，让设备注册后的能力事实进入后端归一化模型。
-4. 推进 case compatibility、case deployments、mall recommendations、OTA 和 admin 页面接入。
+3. capability report / summary 已进入 Hono 主路径：设备通过 Device Credential 上报能力事实，后端保存 `device_capability_reports`，同步设备 board/firmware 字段，并在设备详情返回归一化 Capability Summary。
+4. 下一步推进 Published Case 列表/详情 read projection，然后推进 case compatibility、case deployments、mall recommendations、OTA 和 admin 页面接入。

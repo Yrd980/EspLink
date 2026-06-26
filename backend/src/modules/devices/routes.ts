@@ -8,6 +8,10 @@ import { db, schema } from '../../db';
 import { ApiError } from '../../lib/api-error';
 import type { AppVariables } from '../../lib/principals';
 import { jsonValidator } from '../../lib/zod-validator';
+import {
+  buildCapabilitySummary,
+  findLatestCapabilityReport,
+} from '../capabilities/service';
 import { getBindableProvisioningSession } from '../provisioning/service';
 import { registerDevice } from './service';
 
@@ -30,6 +34,66 @@ function serializeDevice(device: {
     isOnline: device.isOnline,
     lastSeenAt: device.lastSeenAt?.toISOString() ?? null,
     activeCaseVersionId: device.activeCaseVersionId,
+  };
+}
+
+function serializeActiveCase(
+  activeCase: {
+    caseId: string;
+    slug: string;
+    title: string;
+    caseVersionId: string;
+    version: string;
+  } | null,
+) {
+  return activeCase;
+}
+
+async function findActiveCase(activeCaseVersionId: string | null) {
+  if (!activeCaseVersionId) {
+    return null;
+  }
+
+  const [activeCase] = await db
+    .select({
+      caseId: schema.cases.id,
+      slug: schema.cases.slug,
+      title: schema.cases.title,
+      caseVersionId: schema.caseVersions.id,
+      version: schema.caseVersions.version,
+    })
+    .from(schema.caseVersions)
+    .innerJoin(schema.cases, eq(schema.caseVersions.caseId, schema.cases.id))
+    .where(eq(schema.caseVersions.id, activeCaseVersionId))
+    .limit(1);
+
+  return activeCase ?? null;
+}
+
+async function buildDeviceDetail(device: {
+  id: string;
+  hardwareId: string;
+  displayName: string | null;
+  boardType: string | null;
+  firmwareVersion: string | null;
+  isOnline: boolean;
+  lastSeenAt: Date | null;
+  activeCaseVersionId: string | null;
+}) {
+  const [latestReport, activeCase] = await Promise.all([
+    findLatestCapabilityReport(device.id),
+    findActiveCase(device.activeCaseVersionId),
+  ]);
+
+  return {
+    device: serializeDevice(device),
+    capabilitySummary: buildCapabilitySummary({
+      boardType: latestReport?.boardType ?? device.boardType,
+      firmwareVersion: latestReport?.firmwareVersion ?? device.firmwareVersion,
+      rawFacts: latestReport?.rawFacts as Record<string, unknown> | undefined,
+    }),
+    activeCase: serializeActiveCase(activeCase),
+    latestReport,
   };
 }
 
@@ -85,32 +149,108 @@ const deviceListRoute = new Hono<{ Variables: AppVariables }>().get('/', async (
   });
 });
 
-export const adminDeviceRoutes = new Hono<{ Variables: AppVariables }>().get('/', async (c) => {
-  const devices = await db
-    .select({
-      id: schema.devices.id,
-      hardwareId: schema.devices.hardwareId,
-      displayName: schema.devices.displayName,
-      boardType: schema.devices.boardType,
-      firmwareVersion: schema.devices.firmwareVersion,
-      isOnline: schema.devices.isOnline,
-      lastSeenAt: schema.devices.lastSeenAt,
-      activeCaseVersionId: schema.devices.activeCaseVersionId,
-    })
-    .from(schema.devices)
-    .limit(50);
+export const adminDeviceRoutes = new Hono<{ Variables: AppVariables }>()
+  .get('/', async (c) => {
+    const devices = await db
+      .select({
+        id: schema.devices.id,
+        hardwareId: schema.devices.hardwareId,
+        displayName: schema.devices.displayName,
+        boardType: schema.devices.boardType,
+        firmwareVersion: schema.devices.firmwareVersion,
+        isOnline: schema.devices.isOnline,
+        lastSeenAt: schema.devices.lastSeenAt,
+        activeCaseVersionId: schema.devices.activeCaseVersionId,
+      })
+      .from(schema.devices)
+      .limit(50);
 
-  return c.json({
-    items: devices.map(serializeDevice),
-    pageInfo: {
-      nextCursor: null,
-      hasNextPage: false,
-    },
+    return c.json({
+      items: devices.map(serializeDevice),
+      pageInfo: {
+        nextCursor: null,
+        hasNextPage: false,
+      },
+    });
+  })
+  .get('/:id', async (c) => {
+    const [device] = await db
+      .select({
+        id: schema.devices.id,
+        hardwareId: schema.devices.hardwareId,
+        ownerUserId: schema.devices.ownerUserId,
+        displayName: schema.devices.displayName,
+        boardType: schema.devices.boardType,
+        firmwareVersion: schema.devices.firmwareVersion,
+        isOnline: schema.devices.isOnline,
+        lastSeenAt: schema.devices.lastSeenAt,
+        activeCaseVersionId: schema.devices.activeCaseVersionId,
+      })
+      .from(schema.devices)
+      .where(eq(schema.devices.id, c.req.param('id')))
+      .limit(1);
+
+    if (!device) {
+      throw new ApiError(404, 'not_found', 'Device was not found');
+    }
+
+    const detail = await buildDeviceDetail(device);
+
+    return c.json({
+      device: {
+        ...detail.device,
+        ownerUserId: device.ownerUserId,
+      },
+      capabilitySummary: detail.capabilitySummary,
+      activeCase: detail.activeCase,
+      latestCapabilityReport: detail.latestReport
+        ? {
+            id: detail.latestReport.id,
+            boardType: detail.latestReport.boardType,
+            firmwareVersion: detail.latestReport.firmwareVersion,
+            reportedAt: detail.latestReport.reportedAt.toISOString(),
+            rawFacts: detail.latestReport.rawFacts,
+          }
+        : null,
+    });
   });
-});
 
 export const deviceRoutes = new Hono<{ Variables: AppVariables }>()
   .route('/', deviceListRoute)
+  .get('/:id', async (c) => {
+    const principal = c.get('userPrincipal')!;
+    const [device] = await db
+      .select({
+        id: schema.devices.id,
+        hardwareId: schema.devices.hardwareId,
+        displayName: schema.devices.displayName,
+        boardType: schema.devices.boardType,
+        firmwareVersion: schema.devices.firmwareVersion,
+        isOnline: schema.devices.isOnline,
+        lastSeenAt: schema.devices.lastSeenAt,
+        activeCaseVersionId: schema.devices.activeCaseVersionId,
+      })
+      .from(schema.devices)
+      .where(
+        and(
+          eq(schema.devices.id, c.req.param('id')),
+          eq(schema.devices.ownerUserId, principal.userId),
+        ),
+      )
+      .limit(1);
+
+    if (!device) {
+      throw new ApiError(404, 'not_found', 'Device was not found');
+    }
+
+    const detail = await buildDeviceDetail(device);
+
+    return c.json({
+      device: detail.device,
+      capabilitySummary: detail.capabilitySummary,
+      activeCase: detail.activeCase,
+    });
+  })
   .post('/bind', jsonValidator(BindDeviceRequestSchema), async (c) => {
     const principal = c.get('userPrincipal')!;
     const input = c.req.valid('json');

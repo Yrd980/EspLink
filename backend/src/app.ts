@@ -21,7 +21,10 @@ import {
   deviceRoutes,
 } from './modules/devices/routes';
 import { provisioningRoutes } from './modules/provisioning/routes';
-import { capabilityRoutes } from './modules/capabilities/routes';
+import {
+  deviceCapabilityRoutes,
+  publicCapabilityRoutes,
+} from './modules/capabilities/routes';
 import { caseRoutes } from './modules/cases/routes';
 import {
   caseDeploymentRoutes,
@@ -84,7 +87,7 @@ api.use('/devices/*', requireUserPrincipal);
 api.route('/devices', deviceRoutes);
 api.use('/provisioning/*', requireUserPrincipal);
 api.route('/provisioning', provisioningRoutes);
-api.route('/capabilities', capabilityRoutes);
+api.route('/capabilities', publicCapabilityRoutes);
 api.route('/cases', caseRoutes);
 api.use('/case-deployments/*', requireUserPrincipal);
 api.route('/case-deployments', caseDeploymentRoutes);
@@ -96,7 +99,7 @@ deviceApi.route('/', deviceRegistrationRoutes);
 deviceApi.use('*', requireDevicePrincipal);
 deviceApi.route('/ota', deviceOtaRoutes);
 deviceApi.route('/case-deployments', deviceCaseDeploymentRoutes);
-deviceApi.route('/capabilities', capabilityRoutes);
+deviceApi.route('/capabilities', deviceCapabilityRoutes);
 
 const admin = new Hono<{ Variables: AppVariables }>();
 admin.route('/auth', adminAuthRoutes);
