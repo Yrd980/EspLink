@@ -296,4 +296,5 @@
 6. Case Deployments 已进入 Hono 主路径：用户创建和分页查看自己的部署，设备通过 Device Credential 拉取自己的当前任务并上报状态，成功才切换 Active Case，失败不改变 Active Case。
 7. Mall Recommendations 已进入 Hono 主路径：匿名只读取 `published` recommendations，公共响应只暴露 backend media URL 和 metadata；Admin 可创建/编辑状态、排序和 CTA，并写 Audit Log。
 8. OTA Minimal 已进入 Hono 主路径：Admin 可创建/发布 Firmware Release 并写 Audit Log，发布通过 active channel 指针生效；Device Credential 可拉取适用于自身 board/channel 的当前 OTA task。
-9. 下一步推进 Audit Log 查询和 admin 页面接入。
+9. Audit Log 查询已进入 Hono 主路径：Admin 通过 `audit:read` 分页读取高影响 Admin 操作和权限拒绝记录。
+10. 下一步推进 admin 页面接入。

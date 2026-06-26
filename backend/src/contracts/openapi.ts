@@ -10,6 +10,9 @@ import {
   AdminMallRecommendationListResponseSchema,
   AdminMallRecommendationResponseSchema,
   ApiErrorSchema,
+  AuditLogListQuerySchema,
+  AuditLogListResponseSchema,
+  AuditLogSchema,
   AuthMeResponseSchema,
   BindDeviceRequestSchema,
   BindDeviceResponseSchema,
@@ -72,6 +75,9 @@ registry.register('PublicMallRecommendationDetailResponse', PublicMallRecommenda
 registry.register('AdminMallRecommendationListQuery', AdminMallRecommendationListQuerySchema);
 registry.register('AdminMallRecommendationListResponse', AdminMallRecommendationListResponseSchema);
 registry.register('AdminMallRecommendationResponse', AdminMallRecommendationResponseSchema);
+registry.register('AuditLog', AuditLogSchema);
+registry.register('AuditLogListQuery', AuditLogListQuerySchema);
+registry.register('AuditLogListResponse', AuditLogListResponseSchema);
 registry.register('CreateMallRecommendationRequest', CreateMallRecommendationRequestSchema);
 registry.register('UpdateMallRecommendationRequest', UpdateMallRecommendationRequestSchema);
 registry.register('FirmwareRelease', FirmwareReleaseSchema);
@@ -407,7 +413,6 @@ for (const path of [
   '/api/admin/cases',
   '/api/admin/case-deployments',
   '/api/admin/media-assets',
-  '/api/admin/audit/logs',
 ]) {
   registry.registerPath({
     method: 'get',
@@ -431,6 +436,26 @@ registry.registerPath({
       content: {
         'application/json': {
           schema: CaseDeploymentListResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/admin/audit/logs',
+  request: {
+    query: AuditLogListQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Admin audit logs',
+      content: {
+        'application/json': {
+          schema: AuditLogListResponseSchema,
         },
       },
     },

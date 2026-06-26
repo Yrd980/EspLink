@@ -506,3 +506,27 @@ export const DeviceOtaTaskResponseSchema = z.object({
     .nullable(),
 });
 export type DeviceOtaTaskResponse = z.infer<typeof DeviceOtaTaskResponseSchema>;
+
+export const AuditLogSchema = z.object({
+  id: z.string().uuid(),
+  actorUserId: z.string().uuid().nullable(),
+  authingSubject: z.string().nullable(),
+  permission: z.string().nullable(),
+  action: z.string(),
+  targetType: z.string(),
+  targetId: z.string().nullable(),
+  before: z.unknown().nullable(),
+  after: z.unknown().nullable(),
+  requestId: z.string().nullable(),
+  createdAt: z.string().datetime(),
+});
+export type AuditLog = z.infer<typeof AuditLogSchema>;
+
+export const AuditLogListQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type AuditLogListQuery = z.infer<typeof AuditLogListQuerySchema>;
+
+export const AuditLogListResponseSchema = createPaginatedResponseSchema(AuditLogSchema);
+export type AuditLogListResponse = z.infer<typeof AuditLogListResponseSchema>;
