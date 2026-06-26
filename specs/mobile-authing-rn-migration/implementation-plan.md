@@ -294,4 +294,5 @@
 4. Published Case 列表/详情 read projection 已进入 Hono 主路径：匿名只读取 `published` cases，详情返回公共投影，不暴露 artifact URL、checksum、storage key、admin workflow 或设备级兼容结果。
 5. Device-specific Case Compatibility 已进入 Hono 主路径：用户携带 Authing token 按 owned device 查询兼容性，后端基于 Published Case Version 和 Capability Summary 返回稳定 reason enum。
 6. Case Deployments 已进入 Hono 主路径：用户创建和分页查看自己的部署，设备通过 Device Credential 拉取自己的当前任务并上报状态，成功才切换 Active Case，失败不改变 Active Case。
-7. 下一步推进 mall recommendations、OTA 和 admin 页面接入。
+7. Mall Recommendations 已进入 Hono 主路径：匿名只读取 `published` recommendations，公共响应只暴露 backend media URL 和 metadata；Admin 可创建/编辑状态、排序和 CTA，并写 Audit Log。
+8. 下一步推进 OTA 和 admin 页面接入。

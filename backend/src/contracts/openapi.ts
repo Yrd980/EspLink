@@ -6,6 +6,9 @@ import { z } from './zod';
 import {
   AdminAuthMeResponseSchema,
   AdminDeviceDetailResponseSchema,
+  AdminMallRecommendationListQuerySchema,
+  AdminMallRecommendationListResponseSchema,
+  AdminMallRecommendationResponseSchema,
   ApiErrorSchema,
   AuthMeResponseSchema,
   BindDeviceRequestSchema,
@@ -20,6 +23,7 @@ import {
   CreateProvisioningSessionResponseSchema,
   CreateCaseDeploymentRequestSchema,
   CreateCaseDeploymentResponseSchema,
+  CreateMallRecommendationRequestSchema,
   DeviceCaseDeploymentStatusRequestSchema,
   DeviceCaseDeploymentStatusResponseSchema,
   DeviceCaseDeploymentTaskResponseSchema,
@@ -32,8 +36,13 @@ import {
   PublicCaseListQuerySchema,
   PublicCaseListResponseSchema,
   PublicCaseSummarySchema,
+  PublicMallRecommendationDetailResponseSchema,
+  PublicMallRecommendationListQuerySchema,
+  PublicMallRecommendationListResponseSchema,
+  PublicMallRecommendationSchema,
   RegisterDeviceRequestSchema,
   RegisterDeviceResponseSchema,
+  UpdateMallRecommendationRequestSchema,
 } from './http';
 import {
   AdminPermissionSchema,
@@ -50,6 +59,15 @@ registry.register('ApiError', ApiErrorSchema);
 registry.register('PageInfo', PageInfoSchema);
 registry.register('AuthMeResponse', AuthMeResponseSchema);
 registry.register('AdminAuthMeResponse', AdminAuthMeResponseSchema);
+registry.register('PublicMallRecommendation', PublicMallRecommendationSchema);
+registry.register('PublicMallRecommendationListQuery', PublicMallRecommendationListQuerySchema);
+registry.register('PublicMallRecommendationListResponse', PublicMallRecommendationListResponseSchema);
+registry.register('PublicMallRecommendationDetailResponse', PublicMallRecommendationDetailResponseSchema);
+registry.register('AdminMallRecommendationListQuery', AdminMallRecommendationListQuerySchema);
+registry.register('AdminMallRecommendationListResponse', AdminMallRecommendationListResponseSchema);
+registry.register('AdminMallRecommendationResponse', AdminMallRecommendationResponseSchema);
+registry.register('CreateMallRecommendationRequest', CreateMallRecommendationRequestSchema);
+registry.register('UpdateMallRecommendationRequest', UpdateMallRecommendationRequestSchema);
 registry.register('DeviceListResponse', DeviceListResponseSchema);
 registry.register('CapabilityRegistryResponse', CapabilityRegistryResponseSchema);
 registry.register('CapabilitySummary', CapabilitySummarySchema);
@@ -174,7 +192,7 @@ registry.registerPath({
   },
 });
 
-for (const path of ['/api/mall-recommendations', '/api/capabilities/registry']) {
+for (const path of ['/api/capabilities/registry']) {
   registry.registerPath({
     method: 'get',
     path,
@@ -192,6 +210,48 @@ for (const path of ['/api/mall-recommendations', '/api/capabilities/registry']) 
     },
   });
 }
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/mall-recommendations',
+  request: {
+    query: PublicMallRecommendationListQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Published mall recommendations',
+      content: {
+        'application/json': {
+          schema: PublicMallRecommendationListResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/mall-recommendations/{slug}',
+  responses: {
+    200: {
+      description: 'Published mall recommendation detail',
+      content: {
+        'application/json': {
+          schema: PublicMallRecommendationDetailResponseSchema,
+        },
+      },
+    },
+    404: {
+      description: 'Published mall recommendation not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+  },
+});
 
 registry.registerPath({
   method: 'get',
@@ -334,7 +394,6 @@ for (const path of [
   '/api/admin/users',
   '/api/admin/cases',
   '/api/admin/case-deployments',
-  '/api/admin/mall-recommendations',
   '/api/admin/media-assets',
   '/api/admin/ota/releases',
   '/api/admin/audit/logs',
@@ -366,6 +425,85 @@ registry.registerPath({
     },
     400: ValidationFailedResponse,
     401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/admin/mall-recommendations',
+  request: {
+    query: AdminMallRecommendationListQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Admin mall recommendation list',
+      content: {
+        'application/json': {
+          schema: AdminMallRecommendationListResponseSchema,
+        },
+      },
+    },
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/admin/mall-recommendations',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: CreateMallRecommendationRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Created mall recommendation',
+      content: {
+        'application/json': {
+          schema: AdminMallRecommendationResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/admin/mall-recommendations/{slug}',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: UpdateMallRecommendationRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Updated mall recommendation',
+      content: {
+        'application/json': {
+          schema: AdminMallRecommendationResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+    404: {
+      description: 'Mall recommendation not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
   },
 });
 

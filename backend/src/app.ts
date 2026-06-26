@@ -30,7 +30,10 @@ import {
   caseDeploymentRoutes,
   deviceCaseDeploymentRoutes,
 } from './modules/case-deployments/routes';
-import { mallRecommendationRoutes } from './modules/mall-recommendations/routes';
+import {
+  adminMallRecommendationRoutes,
+  publicMallRecommendationRoutes,
+} from './modules/mall-recommendations/routes';
 import { mediaAssetRoutes } from './modules/media-assets/routes';
 import { adminOtaRoutes, deviceOtaRoutes, otaRoutes } from './modules/ota/routes';
 import { auditRoutes } from './modules/audit/routes';
@@ -91,7 +94,7 @@ api.route('/capabilities', publicCapabilityRoutes);
 api.route('/cases', publicCaseRoutes);
 api.use('/case-deployments/*', requireUserPrincipal);
 api.route('/case-deployments', caseDeploymentRoutes);
-api.route('/mall-recommendations', mallRecommendationRoutes);
+api.route('/mall-recommendations', publicMallRecommendationRoutes);
 api.route('/ota', otaRoutes);
 
 const deviceApi = new Hono<{ Variables: AppVariables }>();
@@ -114,8 +117,9 @@ admin.use('/cases/*', requireAdminPermission('cases:manage'));
 admin.route('/cases', adminCaseRoutes);
 admin.use('/case-deployments/*', requireAdminPermission('cases:manage'));
 admin.route('/case-deployments', caseDeploymentRoutes);
+admin.use('/mall-recommendations', requireAdminPermission('recommendations:manage'));
 admin.use('/mall-recommendations/*', requireAdminPermission('recommendations:manage'));
-admin.route('/mall-recommendations', mallRecommendationRoutes);
+admin.route('/mall-recommendations', adminMallRecommendationRoutes);
 admin.use('/media-assets/*', requireAdminPermission('cases:manage'));
 admin.route('/media-assets', mediaAssetRoutes);
 admin.use('/ota/*', requireAdminPermission('ota:manage'));

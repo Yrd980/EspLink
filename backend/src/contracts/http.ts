@@ -4,6 +4,8 @@ import {
   ApiErrorCodeSchema,
   CaseCompatibilityFailureReasonSchema,
   CaseDeploymentStatusSchema,
+  PublicationLifecycleStatusSchema,
+  RecommendationCtaTypeSchema,
 } from './enums';
 
 export const ApiErrorSchema = z.object({
@@ -334,4 +336,111 @@ export const DeviceCaseDeploymentStatusResponseSchema = z.object({
 });
 export type DeviceCaseDeploymentStatusResponse = z.infer<
   typeof DeviceCaseDeploymentStatusResponseSchema
+>;
+
+export const PublicMediaAssetProjectionSchema = z.object({
+  id: z.string().uuid(),
+  url: z.string().url(),
+  contentType: z.string(),
+  sizeBytes: z.number().int().nonnegative().nullable(),
+});
+export type PublicMediaAssetProjection = z.infer<typeof PublicMediaAssetProjectionSchema>;
+
+export const RecommendationCtaSchema = z.object({
+  type: RecommendationCtaTypeSchema,
+  value: z.string(),
+});
+export type RecommendationCta = z.infer<typeof RecommendationCtaSchema>;
+
+export const PublicMallRecommendationSchema = z.object({
+  id: z.string().uuid(),
+  slug: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  image: PublicMediaAssetProjectionSchema.nullable(),
+  cta: RecommendationCtaSchema,
+  sortOrder: z.number().int(),
+  publishedAt: z.string().datetime().nullable(),
+  updatedAt: z.string().datetime(),
+});
+export type PublicMallRecommendation = z.infer<typeof PublicMallRecommendationSchema>;
+
+export const PublicMallRecommendationListQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type PublicMallRecommendationListQuery = z.infer<
+  typeof PublicMallRecommendationListQuerySchema
+>;
+
+export const PublicMallRecommendationListResponseSchema = createPaginatedResponseSchema(
+  PublicMallRecommendationSchema,
+);
+export type PublicMallRecommendationListResponse = z.infer<
+  typeof PublicMallRecommendationListResponseSchema
+>;
+
+export const PublicMallRecommendationDetailResponseSchema = z.object({
+  recommendation: PublicMallRecommendationSchema,
+});
+export type PublicMallRecommendationDetailResponse = z.infer<
+  typeof PublicMallRecommendationDetailResponseSchema
+>;
+
+export const AdminMallRecommendationSchema = PublicMallRecommendationSchema.extend({
+  lifecycleStatus: PublicationLifecycleStatusSchema,
+  imageMediaAssetId: z.string().uuid().nullable(),
+  createdAt: z.string().datetime(),
+});
+export type AdminMallRecommendation = z.infer<typeof AdminMallRecommendationSchema>;
+
+export const AdminMallRecommendationListQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type AdminMallRecommendationListQuery = z.infer<
+  typeof AdminMallRecommendationListQuerySchema
+>;
+
+export const AdminMallRecommendationListResponseSchema = createPaginatedResponseSchema(
+  AdminMallRecommendationSchema,
+);
+export type AdminMallRecommendationListResponse = z.infer<
+  typeof AdminMallRecommendationListResponseSchema
+>;
+
+export const CreateMallRecommendationRequestSchema = z.object({
+  slug: z.string().min(1).max(128),
+  title: z.string().min(1).max(255),
+  description: z.string().max(4096).nullable().optional(),
+  imageMediaAssetId: z.string().uuid().nullable().optional(),
+  sortOrder: z.number().int().optional(),
+  lifecycleStatus: PublicationLifecycleStatusSchema.default('draft'),
+  ctaType: RecommendationCtaTypeSchema,
+  ctaValue: z.string().min(1).max(2048),
+  publishedAt: z.string().datetime().nullable().optional(),
+});
+export type CreateMallRecommendationRequest = z.infer<
+  typeof CreateMallRecommendationRequestSchema
+>;
+
+export const UpdateMallRecommendationRequestSchema = z.object({
+  title: z.string().min(1).max(255).optional(),
+  description: z.string().max(4096).nullable().optional(),
+  imageMediaAssetId: z.string().uuid().nullable().optional(),
+  sortOrder: z.number().int().optional(),
+  lifecycleStatus: PublicationLifecycleStatusSchema.optional(),
+  ctaType: RecommendationCtaTypeSchema.optional(),
+  ctaValue: z.string().min(1).max(2048).optional(),
+  publishedAt: z.string().datetime().nullable().optional(),
+});
+export type UpdateMallRecommendationRequest = z.infer<
+  typeof UpdateMallRecommendationRequestSchema
+>;
+
+export const AdminMallRecommendationResponseSchema = z.object({
+  recommendation: AdminMallRecommendationSchema,
+});
+export type AdminMallRecommendationResponse = z.infer<
+  typeof AdminMallRecommendationResponseSchema
 >;
