@@ -12,6 +12,8 @@ import {
   BindDeviceResponseSchema,
   CapabilityRegistryResponseSchema,
   CapabilitySummarySchema,
+  CaseCompatibilityQuerySchema,
+  CaseCompatibilityResponseSchema,
   CreateProvisioningSessionResponseSchema,
   DeviceCapabilityReportRequestSchema,
   DeviceCapabilityReportResponseSchema,
@@ -43,6 +45,8 @@ registry.register('AdminAuthMeResponse', AdminAuthMeResponseSchema);
 registry.register('DeviceListResponse', DeviceListResponseSchema);
 registry.register('CapabilityRegistryResponse', CapabilityRegistryResponseSchema);
 registry.register('CapabilitySummary', CapabilitySummarySchema);
+registry.register('CaseCompatibilityQuery', CaseCompatibilityQuerySchema);
+registry.register('CaseCompatibilityResponse', CaseCompatibilityResponseSchema);
 registry.register('DeviceCapabilityReportRequest', DeviceCapabilityReportRequestSchema);
 registry.register('DeviceCapabilityReportResponse', DeviceCapabilityReportResponseSchema);
 registry.register('DeviceDetailResponse', DeviceDetailResponseSchema);
@@ -212,6 +216,26 @@ registry.registerPath({
         },
       },
     },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/cases/{slug}/compatibility',
+  request: {
+    query: CaseCompatibilityQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Device-specific compatibility for an owned device and published case',
+      content: {
+        'application/json': {
+          schema: CaseCompatibilityResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
   },
 });
 

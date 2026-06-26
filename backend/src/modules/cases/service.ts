@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, lte, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, lt, or } from 'drizzle-orm';
 import type {
   CaseCompatibilitySummary,
   PublicCaseDetail,
@@ -9,7 +9,7 @@ import { ApiError } from '../../lib/api-error';
 
 const DEFAULT_LIMIT = 20;
 
-type CaseRow = {
+export type CaseRow = {
   id: string;
   slug: string;
   title: string;
@@ -19,9 +19,13 @@ type CaseRow = {
   updatedAt: Date;
 };
 
-type CaseVersionRow = {
+export type CaseVersionRow = {
+  id: string;
   caseId: string;
   version: string;
+  artifactUrl: string;
+  artifactStorageKey: string;
+  checksumSha256: string;
   supportedBoardTypes: unknown;
   requiredCapabilities: unknown;
   minimumFirmwareVersion: string | null;
@@ -117,11 +121,14 @@ async function findCurrentPublishedVersions(caseIds: string[]) {
     return new Map<string, CaseVersionRow>();
   }
 
-  const now = new Date();
   const versions = await db
     .select({
       caseId: schema.caseVersions.caseId,
+      id: schema.caseVersions.id,
       version: schema.caseVersions.version,
+      artifactUrl: schema.caseVersions.artifactUrl,
+      artifactStorageKey: schema.caseVersions.artifactStorageKey,
+      checksumSha256: schema.caseVersions.checksumSha256,
       supportedBoardTypes: schema.caseVersions.supportedBoardTypes,
       requiredCapabilities: schema.caseVersions.requiredCapabilities,
       minimumFirmwareVersion: schema.caseVersions.minimumFirmwareVersion,
@@ -129,7 +136,7 @@ async function findCurrentPublishedVersions(caseIds: string[]) {
       publishedAt: schema.caseVersions.publishedAt,
     })
     .from(schema.caseVersions)
-    .where(and(inArray(schema.caseVersions.caseId, caseIds), lte(schema.caseVersions.publishedAt, now)));
+    .where(and(inArray(schema.caseVersions.caseId, caseIds), isNotNull(schema.caseVersions.publishedAt)));
 
   const currentByCaseId = new Map<string, CaseVersionRow>();
 
@@ -147,7 +154,6 @@ async function findCurrentPublishedVersions(caseIds: string[]) {
 export async function listPublishedCases(input: { cursor?: string; limit?: number }) {
   const limit = input.limit ?? DEFAULT_LIMIT;
   const decodedCursor = decodeCursor(input.cursor);
-  const now = new Date();
   const rows = await db
     .select({
       id: schema.cases.id,
@@ -162,7 +168,7 @@ export async function listPublishedCases(input: { cursor?: string; limit?: numbe
     .where(
       and(
         eq(schema.cases.lifecycleStatus, 'published'),
-        lte(schema.cases.publishedAt, now),
+        isNotNull(schema.cases.publishedAt),
         decodedCursor
           ? or(
               lt(schema.cases.publishedAt, decodedCursor.publishedAt),
@@ -197,7 +203,6 @@ export async function listPublishedCases(input: { cursor?: string; limit?: numbe
 }
 
 export async function getPublishedCaseDetail(slug: string) {
-  const now = new Date();
   const [row] = await db
     .select({
       id: schema.cases.id,
@@ -213,7 +218,6 @@ export async function getPublishedCaseDetail(slug: string) {
       and(
         eq(schema.cases.slug, slug),
         eq(schema.cases.lifecycleStatus, 'published'),
-        lte(schema.cases.publishedAt, now),
       ),
     )
     .limit(1);
@@ -226,5 +230,37 @@ export async function getPublishedCaseDetail(slug: string) {
 
   return {
     case: serializePublicCaseDetail(row, versionsByCaseId.get(row.id) ?? null),
+  };
+}
+
+export async function findPublishedCaseWithCurrentVersion(slug: string) {
+  const [row] = await db
+    .select({
+      id: schema.cases.id,
+      slug: schema.cases.slug,
+      title: schema.cases.title,
+      summary: schema.cases.summary,
+      description: schema.cases.description,
+      publishedAt: schema.cases.publishedAt,
+      updatedAt: schema.cases.updatedAt,
+    })
+    .from(schema.cases)
+    .where(
+      and(
+        eq(schema.cases.slug, slug),
+        eq(schema.cases.lifecycleStatus, 'published'),
+      ),
+    )
+    .limit(1);
+
+  if (!row) {
+    return null;
+  }
+
+  const versionsByCaseId = await findCurrentPublishedVersions([row.id]);
+
+  return {
+    case: row,
+    version: versionsByCaseId.get(row.id) ?? null,
   };
 }

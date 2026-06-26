@@ -1,5 +1,9 @@
 import { z } from './zod';
-import { AdminPermissionSchema, ApiErrorCodeSchema } from './enums';
+import {
+  AdminPermissionSchema,
+  ApiErrorCodeSchema,
+  CaseCompatibilityFailureReasonSchema,
+} from './enums';
 
 export const ApiErrorSchema = z.object({
   code: ApiErrorCodeSchema,
@@ -239,3 +243,25 @@ export const PublicCaseDetailResponseSchema = z.object({
   case: PublicCaseDetailSchema,
 });
 export type PublicCaseDetailResponse = z.infer<typeof PublicCaseDetailResponseSchema>;
+
+export const CaseCompatibilityQuerySchema = z.object({
+  deviceId: z.string().uuid(),
+});
+export type CaseCompatibilityQuery = z.infer<typeof CaseCompatibilityQuerySchema>;
+
+export const CaseCompatibilityResponseSchema = z.object({
+  compatible: z.boolean(),
+  reason: CaseCompatibilityFailureReasonSchema.nullable(),
+  message: z.string().nullable(),
+  details: z.record(z.string(), z.unknown()).optional(),
+  caseVersion: z
+    .object({
+      id: z.string().uuid(),
+      version: z.string(),
+      minimumFirmwareVersion: z.string().nullable(),
+      recommendedFirmwareVersion: z.string().nullable(),
+    })
+    .nullable(),
+  capabilitySummary: CapabilitySummarySchema.nullable(),
+});
+export type CaseCompatibilityResponse = z.infer<typeof CaseCompatibilityResponseSchema>;

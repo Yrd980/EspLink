@@ -292,4 +292,5 @@
 2. 把固件注册请求切到 `/api/device/registrations`，并把移动端 provisioning session id 通过 BluFi 传给设备。
 3. capability report / summary 已进入 Hono 主路径：设备通过 Device Credential 上报能力事实，后端保存 `device_capability_reports`，同步设备 board/firmware 字段，并在设备详情返回归一化 Capability Summary。
 4. Published Case 列表/详情 read projection 已进入 Hono 主路径：匿名只读取 `published` cases，详情返回公共投影，不暴露 artifact URL、checksum、storage key、admin workflow 或设备级兼容结果。
-5. 下一步推进 device-specific case compatibility、case deployments、mall recommendations、OTA 和 admin 页面接入。
+5. Device-specific Case Compatibility 已进入 Hono 主路径：用户携带 Authing token 按 owned device 查询兼容性，后端基于 Published Case Version 和 Capability Summary 返回稳定 reason enum。
+6. 下一步推进 case deployments、mall recommendations、OTA 和 admin 页面接入。
