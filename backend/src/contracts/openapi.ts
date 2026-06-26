@@ -1,9 +1,8 @@
 import {
   OpenAPIRegistry,
   OpenApiGeneratorV31,
-  extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
-import { z } from 'zod';
+import { z } from './zod';
 import {
   AdminAuthMeResponseSchema,
   ApiErrorSchema,
@@ -18,8 +17,6 @@ import {
   PublicationLifecycleStatusSchema,
   RecommendationCtaTypeSchema,
 } from './enums';
-
-extendZodWithOpenApi(z);
 
 export const registry = new OpenAPIRegistry();
 
@@ -166,7 +163,7 @@ for (const path of [
         description: 'Created',
         content: {
           'application/json': {
-            schema: z.record(z.unknown()),
+            schema: z.record(z.string(), z.unknown()),
           },
         },
       },
@@ -174,7 +171,7 @@ for (const path of [
         description: 'Accepted',
         content: {
           'application/json': {
-            schema: z.record(z.unknown()),
+            schema: z.record(z.string(), z.unknown()),
           },
         },
       },

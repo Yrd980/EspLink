@@ -1,11 +1,11 @@
-import { z } from 'zod';
+import { z } from './zod';
 import { AdminPermissionSchema, ApiErrorCodeSchema } from './enums';
 
 export const ApiErrorSchema = z.object({
   code: ApiErrorCodeSchema,
   message: z.string(),
   requestId: z.string(),
-  details: z.record(z.unknown()).optional(),
+  details: z.record(z.string(), z.unknown()).optional(),
 });
 export type ApiErrorBody = z.infer<typeof ApiErrorSchema>;
 
