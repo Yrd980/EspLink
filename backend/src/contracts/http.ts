@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ApiErrorCodeSchema } from './enums';
+import { AdminPermissionSchema, ApiErrorCodeSchema } from './enums';
 
 export const ApiErrorSchema = z.object({
   code: ApiErrorCodeSchema,
@@ -24,3 +24,25 @@ export const RequestIdHeaderSchema = z.object({
   'x-request-id': z.string().optional(),
 });
 
+export const AuthMeResponseSchema = z.object({
+  user: z.object({
+    id: z.string().uuid(),
+    displayName: z.string().nullable(),
+    avatarUrl: z.string().url().nullable(),
+  }),
+  externalIdentity: z.object({
+    id: z.string().uuid(),
+    provider: z.literal('authing'),
+    authingSubject: z.string(),
+  }),
+});
+export type AuthMeResponse = z.infer<typeof AuthMeResponseSchema>;
+
+export const AdminAuthMeResponseSchema = z.object({
+  admin: z.object({
+    userId: z.string().uuid(),
+    authingSubject: z.string(),
+    permissions: z.array(AdminPermissionSchema),
+  }),
+});
+export type AdminAuthMeResponse = z.infer<typeof AdminAuthMeResponseSchema>;

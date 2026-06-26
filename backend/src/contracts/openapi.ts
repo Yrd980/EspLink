@@ -4,7 +4,12 @@ import {
   extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
 import { z } from 'zod';
-import { ApiErrorSchema, PageInfoSchema } from './http';
+import {
+  AdminAuthMeResponseSchema,
+  ApiErrorSchema,
+  AuthMeResponseSchema,
+  PageInfoSchema,
+} from './http';
 import {
   AdminPermissionSchema,
   ApiErrorCodeSchema,
@@ -20,6 +25,8 @@ export const registry = new OpenAPIRegistry();
 
 registry.register('ApiError', ApiErrorSchema);
 registry.register('PageInfo', PageInfoSchema);
+registry.register('AuthMeResponse', AuthMeResponseSchema);
+registry.register('AdminAuthMeResponse', AdminAuthMeResponseSchema);
 registry.register('AdminPermission', AdminPermissionSchema);
 registry.register('ApiErrorCode', ApiErrorCodeSchema);
 registry.register('PublicationLifecycleStatus', PublicationLifecycleStatusSchema);
@@ -67,6 +74,38 @@ const EmptyPageResponse = {
     },
   },
 };
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/auth/me',
+  responses: {
+    200: {
+      description: 'Current authenticated user principal',
+      content: {
+        'application/json': {
+          schema: AuthMeResponseSchema,
+        },
+      },
+    },
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/admin/auth/me',
+  responses: {
+    200: {
+      description: 'Current authenticated admin principal and granted permissions',
+      content: {
+        'application/json': {
+          schema: AdminAuthMeResponseSchema,
+        },
+      },
+    },
+    401: UnauthorizedResponse,
+  },
+});
 
 for (const path of [
   '/api/cases',

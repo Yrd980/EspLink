@@ -18,7 +18,10 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().optional(),
   PUBLIC_BASE_URL: optionalUrl,
   AUTHING_ISSUER: optionalUrl,
+  AUTHING_JWKS_URI: optionalUrl,
   AUTHING_AUDIENCE: optionalString,
+  AUTHING_ALGORITHMS: z.string().default('RS256'),
+  AUTHING_PERMISSION_CLAIM: z.string().default('permissions'),
   ARTIFACT_STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
   ARTIFACT_LOCAL_DIR: z.string().default('tmp/artifacts'),
 });

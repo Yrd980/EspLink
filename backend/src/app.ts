@@ -7,10 +7,11 @@ import { createOpenApiDocument } from './contracts/openapi';
 import { ApiError, jsonApiError } from './lib/api-error';
 import { requestId } from './lib/request-id';
 import {
-  requireAdminPrincipal,
+  requireAdminPermission,
   requireDevicePrincipal,
   requireUserPrincipal,
 } from './lib/auth-guards';
+import type { AppVariables } from './lib/principals';
 import { healthRoutes } from './modules/health/routes';
 import { authRoutes } from './modules/auth/routes';
 import { userRoutes } from './modules/users/routes';
@@ -28,11 +29,7 @@ import { adminOtaRoutes, deviceOtaRoutes, otaRoutes } from './modules/ota/routes
 import { auditRoutes } from './modules/audit/routes';
 import { adminAuthRoutes } from './modules/admin-auth/routes';
 
-type Variables = {
-  requestId: string;
-};
-
-export const app = new Hono<{ Variables: Variables }>();
+export const app = new Hono<{ Variables: AppVariables }>();
 
 app.use('*', requestId);
 app.use('*', logger());
@@ -75,7 +72,7 @@ app.notFound((c) =>
 app.route('/health', healthRoutes);
 app.get('/openapi.json', (c) => c.json(createOpenApiDocument()));
 
-const api = new Hono<{ Variables: Variables }>();
+const api = new Hono<{ Variables: AppVariables }>();
 api.route('/auth', authRoutes);
 api.use('/users/*', requireUserPrincipal);
 api.route('/users', userRoutes);
@@ -90,22 +87,32 @@ api.route('/case-deployments', caseDeploymentRoutes);
 api.route('/mall-recommendations', mallRecommendationRoutes);
 api.route('/ota', otaRoutes);
 
-const deviceApi = new Hono<{ Variables: Variables }>();
+const deviceApi = new Hono<{ Variables: AppVariables }>();
 deviceApi.use('*', requireDevicePrincipal);
 deviceApi.route('/ota', deviceOtaRoutes);
 deviceApi.route('/case-deployments', deviceCaseDeploymentRoutes);
 deviceApi.route('/capabilities', capabilityRoutes);
 
-const admin = new Hono<{ Variables: Variables }>();
-admin.use('*', requireAdminPrincipal);
+const admin = new Hono<{ Variables: AppVariables }>();
 admin.route('/auth', adminAuthRoutes);
+admin.use('/users/*', requireAdminPermission('users:read'));
 admin.route('/users', userRoutes);
+admin.use('/devices/*', async (c, next) => {
+  const isMutating = !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
+  return requireAdminPermission(isMutating ? 'devices:manage' : 'devices:read')(c, next);
+});
 admin.route('/devices', deviceRoutes);
+admin.use('/cases/*', requireAdminPermission('cases:manage'));
 admin.route('/cases', caseRoutes);
+admin.use('/case-deployments/*', requireAdminPermission('cases:manage'));
 admin.route('/case-deployments', caseDeploymentRoutes);
+admin.use('/mall-recommendations/*', requireAdminPermission('recommendations:manage'));
 admin.route('/mall-recommendations', mallRecommendationRoutes);
+admin.use('/media-assets/*', requireAdminPermission('cases:manage'));
 admin.route('/media-assets', mediaAssetRoutes);
+admin.use('/ota/*', requireAdminPermission('ota:manage'));
 admin.route('/ota', adminOtaRoutes);
+admin.use('/audit/*', requireAdminPermission('audit:read'));
 admin.route('/audit', auditRoutes);
 
 app.route('/api/admin', admin);

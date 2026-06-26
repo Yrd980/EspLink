@@ -24,15 +24,17 @@ ESP32-S3 固件 ────────┘
 
 ### 后端
 
-- 负责设备注册、绑定、在线状态、OTA 决策和结果记录。
-- 负责管理后台所需的运营接口。
-- 当前迁移目标是 `Hono + PostgreSQL + Drizzle ORM + Bun`。
+- 当前 API 入口是 `backend/src/app.ts` 的 Hono 应用。
+- 负责 Authing 用户主体解析、设备凭证校验、设备注册/绑定、在线状态、OTA 决策和结果记录。
+- 负责新管理后台所需的 `/api/admin` 运营接口。
+- 当前后端技术栈是 `Hono + PostgreSQL + Drizzle ORM + Bun`。
 - 后端依赖服务通过 `Docker Compose` 启动。
 
 ### 管理后台
 
-- 负责设备、固件、租户、Key、用量和模型配置。
-- 继续作为 Web 应用保留。
+- `backend/admin-frontend/` 继续作为 Web 应用保留。
+- 管理后台调用新 Hono `/api/admin` 边界，不再保留 legacy username/password admin login 或 legacy admin JWT 作为当前路径。
+- 当前管理面围绕 cases、case deployments、mall recommendations、media assets、devices、ota 和 audit 演进。
 
 ### 移动端
 

@@ -139,6 +139,7 @@ Acceptance criteria:
 - When returning `401`, the backend shall use an `ApiError` code such as `unauthorized`.
 - When a valid Authing token belongs to a new subject, the backend shall create or upsert a local user profile.
 - When protected endpoints execute, the backend shall use the local EspLink user id for ownership checks.
+- When `GET /api/auth/me` succeeds, the backend shall return the local User projection and Authing ExternalIdentity mapping rather than raw Authing claims.
 
 ### 3. Provider-neutral user model
 
@@ -327,6 +328,7 @@ As an operator, I want Authing permissions to become the basis for privileged ac
 Acceptance criteria:
 
 - When an admin API requires privileged access, the backend shall check an Authing permission claim.
+- When `GET /api/admin/auth/me` succeeds, the backend shall return the resolved admin principal and granted first-release permissions.
 - When checking first-release admin permissions, the backend shall support `cases:manage`, `recommendations:manage`, `devices:read`, `devices:manage`, `ota:manage`, `users:read`, and `audit:read`.
 - When an admin API needs only device inspection, the backend shall require `devices:read`.
 - When an admin API mutates device administrative state, the backend shall require `devices:manage`.

@@ -80,6 +80,7 @@
 - 移动端 API client 类型生成或校验流程；移动端不手写后端 response type。
 - Authing 手机和邮箱登录与 token 结构。
 - Authing 管理员 permission 结构：`cases:manage`、`recommendations:manage`、`devices:read`、`devices:manage`、`ota:manage`、`users:read`、`audit:read`。
+- `/api/auth/me` 返回本地 User 与 Authing ExternalIdentity 映射；`/api/admin/auth/me` 返回 AdminPrincipal 与授权 permission。
 - Publication Lifecycle 通用语义：`draft`、`published`、`disabled`、`archived`；公共端只读取 `published`。
 - 设备列表。
 - 设备扫描后通过 provisioning session 查找。
@@ -282,11 +283,11 @@
 - 旧小程序源码已从当前迁移分支移除，新后端不保证兼容旧小程序接口。
 - 文档、目录和接口边界都已经稳定。
 
-## 8. 下一步
+## 8. 当前后端推进顺序
 
-优先顺序固定为：
+当前迁移分支已进入 Hono clean-start 主路径。后端继续按下面顺序推进：
 
-1. 搭项目骨架。
-2. 定接口契约。
-3. 做最小闭环。
-4. 再补围绕设备的业务页面。
+1. 补齐 Authing / UserPrincipal / AdminPrincipal / DevicePrincipal 真实鉴权边界。
+2. 补齐主要 OpenAPI/Zod request/response schema。
+3. 做 provisioning session、device registration、bind 和 Device Credential 闭环。
+4. 推进 capability summary、case compatibility、case deployments、mall recommendations、OTA 和 admin 页面接入。
