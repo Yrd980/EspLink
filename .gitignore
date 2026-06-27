@@ -6,6 +6,7 @@ esplink-app/node_modules/
 backend/node_modules/
 backend/admin-frontend/node_modules/
 backend/admin-frontend/dist/
+backend/admin-frontend/*.tsbuildinfo
 backend/.env
 backend/uploads/
 backend/tmp/
