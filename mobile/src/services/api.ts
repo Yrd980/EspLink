@@ -2,6 +2,7 @@ import { mobileConfig } from './config';
 import type {
   ApiErrorBody,
   AuthMeResponse,
+  AuthTokenResponse,
   BindDeviceResponse,
   CaseCompatibilityResponse,
   CaseDeployment,
@@ -92,6 +93,15 @@ async function request<T>(path: string, options: RequestOptions = {}) {
 }
 
 export const api = {
+  exchangeAuthingCode: (input: {
+    code: string;
+    redirectUri: string;
+    codeVerifier: string;
+  }) =>
+    request<AuthTokenResponse>('/api/auth/token', {
+      method: 'POST',
+      body: input,
+    }),
   me: (token: string) => request<AuthMeResponse>('/api/auth/me', { token }),
   devices: (token: string, cursor?: string | null) =>
     request<PaginatedResponse<DeviceSummary>>('/api/devices', {

@@ -1,5 +1,6 @@
 import * as AuthSession from 'expo-auth-session';
 import { Platform } from 'react-native';
+import { api } from '@/services/api';
 import { mobileConfig } from '@/services/config';
 
 const WEB_PKCE_STORAGE_KEY = 'esplink-mobile-pkce';
@@ -49,18 +50,13 @@ export function createAuthRequestConfig() {
 export async function exchangeAuthingCode(params: {
   code: string;
   codeVerifier: string;
+  redirectUri?: string;
 }) {
-  const response = await AuthSession.exchangeCodeAsync(
-    {
-      clientId: mobileConfig.authingClientId,
-      code: params.code,
-      redirectUri: getRedirectUri(),
-      extraParams: {
-        code_verifier: params.codeVerifier,
-      },
-    },
-    createAuthingDiscovery(),
-  );
+  const response = await api.exchangeAuthingCode({
+    code: params.code,
+    redirectUri: params.redirectUri ?? getRedirectUri(),
+    codeVerifier: params.codeVerifier,
+  });
 
   return response.accessToken;
 }
@@ -143,6 +139,7 @@ export async function completeWebAuthingLogin(search: string) {
   const token = await exchangeAuthingCode({
     code,
     codeVerifier: session.codeVerifier,
+    redirectUri: session.redirectUri,
   });
 
   window.history.replaceState({}, document.title, '/auth/login');

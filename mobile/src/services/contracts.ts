@@ -40,6 +40,10 @@ export type AuthMeResponse = {
   };
 };
 
+export type AuthTokenResponse = {
+  accessToken: string;
+};
+
 export type DeviceSummary = {
   id: string;
   hardwareId: string;

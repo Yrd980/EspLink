@@ -30,6 +30,8 @@ import {
   AuditLogListResponseSchema,
   AuditLogSchema,
   AuthMeResponseSchema,
+  AuthTokenRequestSchema,
+  AuthTokenResponseSchema,
   BindDeviceRequestSchema,
   BindDeviceResponseSchema,
   CapabilityRegistryResponseSchema,
@@ -91,6 +93,8 @@ export const registry = new OpenAPIRegistry();
 registry.register('ApiError', ApiErrorSchema);
 registry.register('PageInfo', PageInfoSchema);
 registry.register('AuthMeResponse', AuthMeResponseSchema);
+registry.register('AuthTokenRequest', AuthTokenRequestSchema);
+registry.register('AuthTokenResponse', AuthTokenResponseSchema);
 registry.register('AdminAuthMeResponse', AdminAuthMeResponseSchema);
 registry.register('AdminAuthTokenRequest', AdminAuthTokenRequestSchema);
 registry.register('AdminAuthTokenResponse', AdminAuthTokenResponseSchema);
@@ -238,6 +242,32 @@ registry.registerPath({
         },
       },
     },
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/auth/token',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: AuthTokenRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Exchanged Authing authorization code for a user access token',
+      content: {
+        'application/json': {
+          schema: AuthTokenResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
     401: UnauthorizedResponse,
   },
 });
