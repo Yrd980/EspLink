@@ -14,6 +14,16 @@ backend/*.log
 backend/.prisma/
 backend/.claude/
 
+# Expo React Native mobile app
+mobile/node_modules/
+mobile/.expo/
+mobile/.expo-run/
+mobile/dist/
+mobile/web-build/
+mobile/*.tsbuildinfo
+mobile/.env
+mobile/.env.local
+
 # ESP-IDF firmware build artifacts
 esplink-firmware/build/
 esplink-firmware/managed_components/

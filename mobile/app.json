@@ -1,0 +1,46 @@
+{
+  "expo": {
+    "name": "EspLink",
+    "slug": "esplink-mobile",
+    "scheme": "esplink",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.esplink.mobile",
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "EspLink uses Bluetooth to provision ESP32 devices."
+      }
+    },
+    "android": {
+      "package": "com.esplink.mobile",
+      "permissions": [
+        "BLUETOOTH_SCAN",
+        "BLUETOOTH_CONNECT",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-dev-client",
+      "expo-router",
+      "expo-secure-store",
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "modes": []
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "apiBaseUrl": "http://localhost:3000",
+      "authingIssuer": "",
+      "authingClientId": ""
+    }
+  }
+}
