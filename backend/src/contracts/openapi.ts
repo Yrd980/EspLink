@@ -4,11 +4,22 @@ import {
 } from '@asteasolutions/zod-to-openapi';
 import { z } from './zod';
 import {
+  AdminCaseDetailResponseSchema,
+  AdminCaseListQuerySchema,
+  AdminCaseListResponseSchema,
+  AdminCaseResponseSchema,
+  AdminCaseSchema,
+  AdminCaseVersionResponseSchema,
+  AdminCaseVersionSchema,
   AdminAuthMeResponseSchema,
   AdminDeviceDetailResponseSchema,
   AdminMallRecommendationListQuerySchema,
   AdminMallRecommendationListResponseSchema,
   AdminMallRecommendationResponseSchema,
+  AdminMediaAssetListQuerySchema,
+  AdminMediaAssetListResponseSchema,
+  AdminMediaAssetResponseSchema,
+  AdminMediaAssetSchema,
   ApiErrorSchema,
   AuditLogListQuerySchema,
   AuditLogListResponseSchema,
@@ -26,8 +37,11 @@ import {
   CreateProvisioningSessionResponseSchema,
   CreateCaseDeploymentRequestSchema,
   CreateCaseDeploymentResponseSchema,
+  CreateCaseRequestSchema,
+  CreateCaseVersionRequestSchema,
   CreateFirmwareReleaseRequestSchema,
   CreateMallRecommendationRequestSchema,
+  CreateMediaAssetRequestSchema,
   DeviceCaseDeploymentStatusRequestSchema,
   DeviceCaseDeploymentStatusResponseSchema,
   DeviceCaseDeploymentTaskResponseSchema,
@@ -51,6 +65,7 @@ import {
   PublicMallRecommendationSchema,
   RegisterDeviceRequestSchema,
   RegisterDeviceResponseSchema,
+  UpdateCaseRequestSchema,
   UpdateMallRecommendationRequestSchema,
 } from './http';
 import {
@@ -78,6 +93,21 @@ registry.register('AdminMallRecommendationResponse', AdminMallRecommendationResp
 registry.register('AuditLog', AuditLogSchema);
 registry.register('AuditLogListQuery', AuditLogListQuerySchema);
 registry.register('AuditLogListResponse', AuditLogListResponseSchema);
+registry.register('AdminMediaAsset', AdminMediaAssetSchema);
+registry.register('AdminMediaAssetListQuery', AdminMediaAssetListQuerySchema);
+registry.register('AdminMediaAssetListResponse', AdminMediaAssetListResponseSchema);
+registry.register('CreateMediaAssetRequest', CreateMediaAssetRequestSchema);
+registry.register('AdminMediaAssetResponse', AdminMediaAssetResponseSchema);
+registry.register('AdminCase', AdminCaseSchema);
+registry.register('AdminCaseVersion', AdminCaseVersionSchema);
+registry.register('AdminCaseListQuery', AdminCaseListQuerySchema);
+registry.register('AdminCaseListResponse', AdminCaseListResponseSchema);
+registry.register('AdminCaseDetailResponse', AdminCaseDetailResponseSchema);
+registry.register('CreateCaseRequest', CreateCaseRequestSchema);
+registry.register('UpdateCaseRequest', UpdateCaseRequestSchema);
+registry.register('CreateCaseVersionRequest', CreateCaseVersionRequestSchema);
+registry.register('AdminCaseResponse', AdminCaseResponseSchema);
+registry.register('AdminCaseVersionResponse', AdminCaseVersionResponseSchema);
 registry.register('CreateMallRecommendationRequest', CreateMallRecommendationRequestSchema);
 registry.register('UpdateMallRecommendationRequest', UpdateMallRecommendationRequestSchema);
 registry.register('FirmwareRelease', FirmwareReleaseSchema);
@@ -410,9 +440,6 @@ registry.registerPath({
 for (const path of [
   '/api/users',
   '/api/admin/users',
-  '/api/admin/cases',
-  '/api/admin/case-deployments',
-  '/api/admin/media-assets',
 ]) {
   registry.registerPath({
     method: 'get',
@@ -423,6 +450,234 @@ for (const path of [
     },
   });
 }
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/admin/cases',
+  request: {
+    query: AdminCaseListQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Admin case list',
+      content: {
+        'application/json': {
+          schema: AdminCaseListResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/admin/cases',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: CreateCaseRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Created case',
+      content: {
+        'application/json': {
+          schema: AdminCaseResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/admin/cases/{slug}',
+  responses: {
+    200: {
+      description: 'Admin case detail with versions',
+      content: {
+        'application/json': {
+          schema: AdminCaseDetailResponseSchema,
+        },
+      },
+    },
+    401: UnauthorizedResponse,
+    404: {
+      description: 'Case not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/admin/cases/{slug}',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: UpdateCaseRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Updated case',
+      content: {
+        'application/json': {
+          schema: AdminCaseResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+    404: {
+      description: 'Case not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/admin/cases/{slug}/versions',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: CreateCaseVersionRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Created case version',
+      content: {
+        'application/json': {
+          schema: AdminCaseVersionResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+    404: {
+      description: 'Case not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/admin/cases/{slug}/versions/{versionId}/publish',
+  responses: {
+    200: {
+      description: 'Published case version',
+      content: {
+        'application/json': {
+          schema: AdminCaseVersionResponseSchema,
+        },
+      },
+    },
+    401: UnauthorizedResponse,
+    404: {
+      description: 'Case or version not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/admin/case-deployments',
+  request: {
+    query: CaseDeploymentListQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Admin case deployments',
+      content: {
+        'application/json': {
+          schema: CaseDeploymentListResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/admin/media-assets',
+  request: {
+    query: AdminMediaAssetListQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Admin media asset list',
+      content: {
+        'application/json': {
+          schema: AdminMediaAssetListResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/admin/media-assets',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: CreateMediaAssetRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Created media asset metadata',
+      content: {
+        'application/json': {
+          schema: AdminMediaAssetResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
 
 registry.registerPath({
   method: 'get',

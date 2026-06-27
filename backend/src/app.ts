@@ -27,6 +27,7 @@ import {
 } from './modules/capabilities/routes';
 import { adminCaseRoutes, publicCaseRoutes } from './modules/cases/routes';
 import {
+  adminCaseDeploymentRoutes,
   caseDeploymentRoutes,
   deviceCaseDeploymentRoutes,
 } from './modules/case-deployments/routes';
@@ -106,20 +107,28 @@ deviceApi.route('/capabilities', deviceCapabilityRoutes);
 
 const admin = new Hono<{ Variables: AppVariables }>();
 admin.route('/auth', adminAuthRoutes);
+admin.use('/users', requireAdminPermission('users:read'));
 admin.use('/users/*', requireAdminPermission('users:read'));
 admin.route('/users', userRoutes);
+admin.use('/devices', async (c, next) => {
+  const isMutating = !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
+  return requireAdminPermission(isMutating ? 'devices:manage' : 'devices:read')(c, next);
+});
 admin.use('/devices/*', async (c, next) => {
   const isMutating = !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
   return requireAdminPermission(isMutating ? 'devices:manage' : 'devices:read')(c, next);
 });
 admin.route('/devices', adminDeviceRoutes);
+admin.use('/cases', requireAdminPermission('cases:manage'));
 admin.use('/cases/*', requireAdminPermission('cases:manage'));
 admin.route('/cases', adminCaseRoutes);
+admin.use('/case-deployments', requireAdminPermission('cases:manage'));
 admin.use('/case-deployments/*', requireAdminPermission('cases:manage'));
-admin.route('/case-deployments', caseDeploymentRoutes);
+admin.route('/case-deployments', adminCaseDeploymentRoutes);
 admin.use('/mall-recommendations', requireAdminPermission('recommendations:manage'));
 admin.use('/mall-recommendations/*', requireAdminPermission('recommendations:manage'));
 admin.route('/mall-recommendations', adminMallRecommendationRoutes);
+admin.use('/media-assets', requireAdminPermission('cases:manage'));
 admin.use('/media-assets/*', requireAdminPermission('cases:manage'));
 admin.route('/media-assets', mediaAssetRoutes);
 admin.use('/ota', requireAdminPermission('ota:manage'));

@@ -11,6 +11,7 @@ import { jsonValidator } from '../../lib/zod-validator';
 import {
   createCaseDeployment,
   getCurrentDeviceCaseDeploymentTask,
+  listAdminCaseDeployments,
   listCaseDeployments,
   updateDeviceCaseDeploymentStatus,
 } from './service';
@@ -51,6 +52,26 @@ export const caseDeploymentRoutes = new Hono<{ Variables: AppVariables }>()
       201,
     );
   });
+
+export const adminCaseDeploymentRoutes = new Hono<{ Variables: AppVariables }>().get(
+  '/',
+  zValidator('query', CaseDeploymentListQuerySchema, (result) => {
+    if (!result.success) {
+      throw new ApiError(400, 'validation_failed', 'Query validation failed', {
+        issues: result.error.issues,
+      });
+    }
+  }),
+  async (c) => {
+    const query = c.req.valid('query');
+    return c.json(
+      await listAdminCaseDeployments({
+        cursor: query.cursor,
+        limit: query.limit,
+      }),
+    );
+  },
+);
 
 export const deviceCaseDeploymentRoutes = new Hono<{ Variables: AppVariables }>()
   .get('/tasks/current', async (c) => {

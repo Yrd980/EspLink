@@ -247,6 +247,97 @@ export const PublicCaseDetailResponseSchema = z.object({
 });
 export type PublicCaseDetailResponse = z.infer<typeof PublicCaseDetailResponseSchema>;
 
+export const AdminCaseVersionSchema = z.object({
+  id: z.string().uuid(),
+  caseId: z.string().uuid(),
+  version: z.string(),
+  artifactUrl: z.string().url(),
+  artifactStorageKey: z.string(),
+  checksumSha256: z.string(),
+  sizeBytes: z.number().int().nonnegative(),
+  contentType: z.string(),
+  supportedBoardTypes: z.array(z.string()),
+  requiredCapabilities: z.array(z.string()),
+  minimumFirmwareVersion: z.string().nullable(),
+  recommendedFirmwareVersion: z.string().nullable(),
+  publishedAt: z.string().datetime().nullable(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type AdminCaseVersion = z.infer<typeof AdminCaseVersionSchema>;
+
+export const AdminCaseSchema = z.object({
+  id: z.string().uuid(),
+  slug: z.string(),
+  title: z.string(),
+  summary: z.string().nullable(),
+  description: z.string().nullable(),
+  lifecycleStatus: PublicationLifecycleStatusSchema,
+  publishedAt: z.string().datetime().nullable(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+  currentVersion: AdminCaseVersionSchema.nullable(),
+});
+export type AdminCase = z.infer<typeof AdminCaseSchema>;
+
+export const AdminCaseListQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type AdminCaseListQuery = z.infer<typeof AdminCaseListQuerySchema>;
+
+export const AdminCaseListResponseSchema = createPaginatedResponseSchema(AdminCaseSchema);
+export type AdminCaseListResponse = z.infer<typeof AdminCaseListResponseSchema>;
+
+export const AdminCaseDetailResponseSchema = z.object({
+  case: AdminCaseSchema,
+  versions: z.array(AdminCaseVersionSchema),
+});
+export type AdminCaseDetailResponse = z.infer<typeof AdminCaseDetailResponseSchema>;
+
+export const CreateCaseRequestSchema = z.object({
+  slug: z.string().min(1).max(128),
+  title: z.string().min(1).max(255),
+  summary: z.string().max(512).nullable().optional(),
+  description: z.string().nullable().optional(),
+  lifecycleStatus: PublicationLifecycleStatusSchema.default('draft'),
+  publishedAt: z.string().datetime().nullable().optional(),
+});
+export type CreateCaseRequest = z.infer<typeof CreateCaseRequestSchema>;
+
+export const UpdateCaseRequestSchema = z.object({
+  title: z.string().min(1).max(255).optional(),
+  summary: z.string().max(512).nullable().optional(),
+  description: z.string().nullable().optional(),
+  lifecycleStatus: PublicationLifecycleStatusSchema.optional(),
+  publishedAt: z.string().datetime().nullable().optional(),
+});
+export type UpdateCaseRequest = z.infer<typeof UpdateCaseRequestSchema>;
+
+export const CreateCaseVersionRequestSchema = z.object({
+  version: z.string().min(1).max(64),
+  artifactUrl: z.string().url(),
+  artifactStorageKey: z.string().min(1),
+  checksumSha256: z.string().min(1).max(128),
+  sizeBytes: z.number().int().nonnegative(),
+  contentType: z.string().min(1).max(128),
+  supportedBoardTypes: z.array(z.string().min(1).max(64)).min(1),
+  requiredCapabilities: z.array(z.string().min(1).max(128)).default([]),
+  minimumFirmwareVersion: z.string().min(1).max(64).nullable().optional(),
+  recommendedFirmwareVersion: z.string().min(1).max(64).nullable().optional(),
+});
+export type CreateCaseVersionRequest = z.infer<typeof CreateCaseVersionRequestSchema>;
+
+export const AdminCaseResponseSchema = z.object({
+  case: AdminCaseSchema,
+});
+export type AdminCaseResponse = z.infer<typeof AdminCaseResponseSchema>;
+
+export const AdminCaseVersionResponseSchema = z.object({
+  version: AdminCaseVersionSchema,
+});
+export type AdminCaseVersionResponse = z.infer<typeof AdminCaseVersionResponseSchema>;
+
 export const CaseCompatibilityQuerySchema = z.object({
   deviceId: z.string().uuid(),
 });
@@ -345,6 +436,41 @@ export const PublicMediaAssetProjectionSchema = z.object({
   sizeBytes: z.number().int().nonnegative().nullable(),
 });
 export type PublicMediaAssetProjection = z.infer<typeof PublicMediaAssetProjectionSchema>;
+
+export const AdminMediaAssetSchema = z.object({
+  id: z.string().uuid(),
+  storageKey: z.string(),
+  url: z.string().url(),
+  contentType: z.string(),
+  sizeBytes: z.number().int().nonnegative().nullable(),
+  checksumSha256: z.string().nullable(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type AdminMediaAsset = z.infer<typeof AdminMediaAssetSchema>;
+
+export const AdminMediaAssetListQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type AdminMediaAssetListQuery = z.infer<typeof AdminMediaAssetListQuerySchema>;
+
+export const AdminMediaAssetListResponseSchema = createPaginatedResponseSchema(AdminMediaAssetSchema);
+export type AdminMediaAssetListResponse = z.infer<typeof AdminMediaAssetListResponseSchema>;
+
+export const CreateMediaAssetRequestSchema = z.object({
+  storageKey: z.string().min(1),
+  url: z.string().url(),
+  contentType: z.string().min(1).max(128),
+  sizeBytes: z.number().int().nonnegative().nullable().optional(),
+  checksumSha256: z.string().min(1).max(128).nullable().optional(),
+});
+export type CreateMediaAssetRequest = z.infer<typeof CreateMediaAssetRequestSchema>;
+
+export const AdminMediaAssetResponseSchema = z.object({
+  asset: AdminMediaAssetSchema,
+});
+export type AdminMediaAssetResponse = z.infer<typeof AdminMediaAssetResponseSchema>;
 
 export const RecommendationCtaSchema = z.object({
   type: RecommendationCtaTypeSchema,

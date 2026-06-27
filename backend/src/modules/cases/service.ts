@@ -1,11 +1,17 @@
 import { and, desc, eq, inArray, isNotNull, lt, or } from 'drizzle-orm';
 import type {
+  AdminCase,
+  AdminCaseVersion,
   CaseCompatibilitySummary,
+  CreateCaseRequest,
+  CreateCaseVersionRequest,
   PublicCaseDetail,
   PublicCaseSummary,
+  UpdateCaseRequest,
 } from '../../contracts/http';
 import { db, schema } from '../../db';
 import { ApiError } from '../../lib/api-error';
+import type { AdminPrincipal } from '../../lib/principals';
 
 const DEFAULT_LIMIT = 20;
 
@@ -15,7 +21,9 @@ export type CaseRow = {
   title: string;
   summary: string | null;
   description: string | null;
+  lifecycleStatus?: 'draft' | 'published' | 'disabled' | 'archived';
   publishedAt: Date | null;
+  createdAt?: Date;
   updatedAt: Date;
 };
 
@@ -26,15 +34,24 @@ export type CaseVersionRow = {
   artifactUrl: string;
   artifactStorageKey: string;
   checksumSha256: string;
+  sizeBytes?: number;
+  contentType?: string;
   supportedBoardTypes: unknown;
   requiredCapabilities: unknown;
   minimumFirmwareVersion: string | null;
   recommendedFirmwareVersion: string | null;
   publishedAt: Date | null;
+  createdAt?: Date;
+  updatedAt?: Date;
 };
 
 type PublicCaseCursor = {
   publishedAt: string;
+  id: string;
+};
+
+type AdminCaseCursor = {
+  updatedAt: string;
   id: string;
 };
 
@@ -62,6 +79,37 @@ function decodeCursor(cursor: string | undefined) {
 
     return {
       publishedAt,
+      id: parsed.id,
+    };
+  } catch {
+    throw new ApiError(400, 'validation_failed', 'Invalid cursor');
+  }
+}
+
+function encodeAdminCaseCursor(cursor: AdminCaseCursor) {
+  return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
+}
+
+function decodeAdminCaseCursor(cursor: string | undefined) {
+  if (!cursor) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as Partial<AdminCaseCursor>;
+
+    if (!parsed.updatedAt || !parsed.id) {
+      throw new Error('Missing cursor fields');
+    }
+
+    const updatedAt = new Date(parsed.updatedAt);
+
+    if (Number.isNaN(updatedAt.getTime())) {
+      throw new Error('Invalid cursor date');
+    }
+
+    return {
+      updatedAt,
       id: parsed.id,
     };
   } catch {
@@ -116,6 +164,103 @@ function serializePublicCaseDetail(
   };
 }
 
+function serializeAdminCaseVersion(row: CaseVersionRow): AdminCaseVersion {
+  return {
+    id: row.id,
+    caseId: row.caseId,
+    version: row.version,
+    artifactUrl: row.artifactUrl,
+    artifactStorageKey: row.artifactStorageKey,
+    checksumSha256: row.checksumSha256,
+    sizeBytes: row.sizeBytes ?? 0,
+    contentType: row.contentType ?? 'application/octet-stream',
+    supportedBoardTypes: readStringArray(row.supportedBoardTypes),
+    requiredCapabilities: readStringArray(row.requiredCapabilities),
+    minimumFirmwareVersion: row.minimumFirmwareVersion,
+    recommendedFirmwareVersion: row.recommendedFirmwareVersion,
+    publishedAt: row.publishedAt?.toISOString() ?? null,
+    createdAt: (row.createdAt ?? new Date(0)).toISOString(),
+    updatedAt: (row.updatedAt ?? new Date(0)).toISOString(),
+  };
+}
+
+function serializeAdminCase(
+  row: Required<Pick<CaseRow, 'id' | 'slug' | 'title' | 'summary' | 'description' | 'publishedAt' | 'updatedAt'>> & {
+    lifecycleStatus: 'draft' | 'published' | 'disabled' | 'archived';
+    createdAt: Date;
+  },
+  version: CaseVersionRow | null,
+): AdminCase {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    summary: row.summary,
+    description: row.description,
+    lifecycleStatus: row.lifecycleStatus,
+    publishedAt: row.publishedAt?.toISOString() ?? null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    currentVersion: version ? serializeAdminCaseVersion(version) : null,
+  };
+}
+
+function selectAdminCaseFields() {
+  return {
+    id: schema.cases.id,
+    slug: schema.cases.slug,
+    title: schema.cases.title,
+    summary: schema.cases.summary,
+    description: schema.cases.description,
+    lifecycleStatus: schema.cases.lifecycleStatus,
+    publishedAt: schema.cases.publishedAt,
+    createdAt: schema.cases.createdAt,
+    updatedAt: schema.cases.updatedAt,
+  };
+}
+
+function selectCaseVersionFields() {
+  return {
+    id: schema.caseVersions.id,
+    caseId: schema.caseVersions.caseId,
+    version: schema.caseVersions.version,
+    artifactUrl: schema.caseVersions.artifactUrl,
+    artifactStorageKey: schema.caseVersions.artifactStorageKey,
+    checksumSha256: schema.caseVersions.checksumSha256,
+    sizeBytes: schema.caseVersions.sizeBytes,
+    contentType: schema.caseVersions.contentType,
+    supportedBoardTypes: schema.caseVersions.supportedBoardTypes,
+    requiredCapabilities: schema.caseVersions.requiredCapabilities,
+    minimumFirmwareVersion: schema.caseVersions.minimumFirmwareVersion,
+    recommendedFirmwareVersion: schema.caseVersions.recommendedFirmwareVersion,
+    publishedAt: schema.caseVersions.publishedAt,
+    createdAt: schema.caseVersions.createdAt,
+    updatedAt: schema.caseVersions.updatedAt,
+  };
+}
+
+async function writeCaseAuditLog(input: {
+  principal: AdminPrincipal;
+  action: string;
+  targetType: string;
+  targetId: string;
+  before?: unknown;
+  after?: unknown;
+  requestId?: string;
+}) {
+  await db.insert(schema.auditLogs).values({
+    actorUserId: input.principal.userId,
+    authingSubject: input.principal.authingSubject,
+    permission: 'cases:manage',
+    action: input.action,
+    targetType: input.targetType,
+    targetId: input.targetId,
+    before: input.before,
+    after: input.after,
+    requestId: input.requestId,
+  });
+}
+
 async function findCurrentPublishedVersions(caseIds: string[]) {
   if (caseIds.length === 0) {
     return new Map<string, CaseVersionRow>();
@@ -129,11 +274,15 @@ async function findCurrentPublishedVersions(caseIds: string[]) {
       artifactUrl: schema.caseVersions.artifactUrl,
       artifactStorageKey: schema.caseVersions.artifactStorageKey,
       checksumSha256: schema.caseVersions.checksumSha256,
+      sizeBytes: schema.caseVersions.sizeBytes,
+      contentType: schema.caseVersions.contentType,
       supportedBoardTypes: schema.caseVersions.supportedBoardTypes,
       requiredCapabilities: schema.caseVersions.requiredCapabilities,
       minimumFirmwareVersion: schema.caseVersions.minimumFirmwareVersion,
       recommendedFirmwareVersion: schema.caseVersions.recommendedFirmwareVersion,
       publishedAt: schema.caseVersions.publishedAt,
+      createdAt: schema.caseVersions.createdAt,
+      updatedAt: schema.caseVersions.updatedAt,
     })
     .from(schema.caseVersions)
     .where(and(inArray(schema.caseVersions.caseId, caseIds), isNotNull(schema.caseVersions.publishedAt)));
@@ -149,6 +298,264 @@ async function findCurrentPublishedVersions(caseIds: string[]) {
   }
 
   return currentByCaseId;
+}
+
+async function getAdminCaseBySlug(slug: string) {
+  const [row] = await db
+    .select(selectAdminCaseFields())
+    .from(schema.cases)
+    .where(eq(schema.cases.slug, slug))
+    .limit(1);
+
+  return row ?? null;
+}
+
+export async function listAdminCases(input: { cursor?: string; limit?: number }) {
+  const limit = input.limit ?? DEFAULT_LIMIT;
+  const decodedCursor = decodeAdminCaseCursor(input.cursor);
+  const rows = await db
+    .select(selectAdminCaseFields())
+    .from(schema.cases)
+    .where(
+      decodedCursor
+        ? or(
+            lt(schema.cases.updatedAt, decodedCursor.updatedAt),
+            and(
+              eq(schema.cases.updatedAt, decodedCursor.updatedAt),
+              lt(schema.cases.id, decodedCursor.id),
+            ),
+          )
+        : undefined,
+    )
+    .orderBy(desc(schema.cases.updatedAt), desc(schema.cases.id))
+    .limit(limit + 1);
+
+  const pageRows = rows.slice(0, limit);
+  const versionsByCaseId = await findCurrentPublishedVersions(pageRows.map((row) => row.id));
+  const nextRow = rows.length > limit ? pageRows.at(-1) : null;
+
+  return {
+    items: pageRows.map((row) => serializeAdminCase(row, versionsByCaseId.get(row.id) ?? null)),
+    pageInfo: {
+      nextCursor: nextRow
+        ? encodeAdminCaseCursor({
+            updatedAt: nextRow.updatedAt.toISOString(),
+            id: nextRow.id,
+          })
+        : null,
+      hasNextPage: rows.length > limit,
+    },
+  };
+}
+
+export async function getAdminCaseDetail(slug: string) {
+  const row = await getAdminCaseBySlug(slug);
+
+  if (!row) {
+    throw new ApiError(404, 'not_found', 'Case was not found');
+  }
+
+  const versions = await db
+    .select(selectCaseVersionFields())
+    .from(schema.caseVersions)
+    .where(eq(schema.caseVersions.caseId, row.id))
+    .orderBy(desc(schema.caseVersions.publishedAt), desc(schema.caseVersions.createdAt));
+
+  const versionsByCaseId = await findCurrentPublishedVersions([row.id]);
+
+  return {
+    case: serializeAdminCase(row, versionsByCaseId.get(row.id) ?? null),
+    versions: versions.map(serializeAdminCaseVersion),
+  };
+}
+
+export async function createAdminCase(input: {
+  body: CreateCaseRequest;
+  principal: AdminPrincipal;
+  requestId?: string;
+}) {
+  const now = new Date();
+  const lifecycleStatus = input.body.lifecycleStatus;
+  const [row] = await db
+    .insert(schema.cases)
+    .values({
+      slug: input.body.slug,
+      title: input.body.title,
+      summary: input.body.summary ?? null,
+      description: input.body.description ?? null,
+      lifecycleStatus,
+      publishedAt:
+        input.body.publishedAt !== undefined
+          ? input.body.publishedAt
+            ? new Date(input.body.publishedAt)
+            : null
+          : lifecycleStatus === 'published'
+            ? now
+            : null,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning(selectAdminCaseFields());
+
+  const serialized = serializeAdminCase(row, null);
+
+  await writeCaseAuditLog({
+    principal: input.principal,
+    action: 'case.create',
+    targetType: 'case',
+    targetId: row.id,
+    after: serialized,
+    requestId: input.requestId,
+  });
+
+  return {
+    case: serialized,
+  };
+}
+
+export async function updateAdminCase(input: {
+  slug: string;
+  body: UpdateCaseRequest;
+  principal: AdminPrincipal;
+  requestId?: string;
+}) {
+  const before = await getAdminCaseDetail(input.slug);
+  const now = new Date();
+
+  const [row] = await db
+    .update(schema.cases)
+    .set({
+      title: input.body.title,
+      summary: input.body.summary,
+      description: input.body.description,
+      lifecycleStatus: input.body.lifecycleStatus,
+      publishedAt:
+        input.body.publishedAt !== undefined
+          ? input.body.publishedAt
+            ? new Date(input.body.publishedAt)
+            : null
+          : input.body.lifecycleStatus === 'published' && !before.case.publishedAt
+            ? now
+            : undefined,
+      updatedAt: now,
+    })
+    .where(eq(schema.cases.slug, input.slug))
+    .returning(selectAdminCaseFields());
+
+  if (!row) {
+    throw new ApiError(404, 'not_found', 'Case was not found');
+  }
+
+  const versionsByCaseId = await findCurrentPublishedVersions([row.id]);
+  const serialized = serializeAdminCase(row, versionsByCaseId.get(row.id) ?? null);
+
+  await writeCaseAuditLog({
+    principal: input.principal,
+    action: 'case.update',
+    targetType: 'case',
+    targetId: row.id,
+    before,
+    after: serialized,
+    requestId: input.requestId,
+  });
+
+  return {
+    case: serialized,
+  };
+}
+
+export async function createAdminCaseVersion(input: {
+  slug: string;
+  body: CreateCaseVersionRequest;
+  principal: AdminPrincipal;
+  requestId?: string;
+}) {
+  const caseRow = await getAdminCaseBySlug(input.slug);
+
+  if (!caseRow) {
+    throw new ApiError(404, 'not_found', 'Case was not found');
+  }
+
+  const now = new Date();
+  const [version] = await db
+    .insert(schema.caseVersions)
+    .values({
+      caseId: caseRow.id,
+      version: input.body.version,
+      artifactUrl: input.body.artifactUrl,
+      artifactStorageKey: input.body.artifactStorageKey,
+      checksumSha256: input.body.checksumSha256,
+      sizeBytes: input.body.sizeBytes,
+      contentType: input.body.contentType,
+      supportedBoardTypes: input.body.supportedBoardTypes,
+      requiredCapabilities: input.body.requiredCapabilities,
+      minimumFirmwareVersion: input.body.minimumFirmwareVersion ?? null,
+      recommendedFirmwareVersion: input.body.recommendedFirmwareVersion ?? null,
+      publishedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning(selectCaseVersionFields());
+
+  await writeCaseAuditLog({
+    principal: input.principal,
+    action: 'case_version.create',
+    targetType: 'case_version',
+    targetId: version.id,
+    after: serializeAdminCaseVersion(version),
+    requestId: input.requestId,
+  });
+
+  return {
+    version: serializeAdminCaseVersion(version),
+  };
+}
+
+export async function publishAdminCaseVersion(input: {
+  slug: string;
+  versionId: string;
+  principal: AdminPrincipal;
+  requestId?: string;
+}) {
+  const caseRow = await getAdminCaseBySlug(input.slug);
+
+  if (!caseRow) {
+    throw new ApiError(404, 'not_found', 'Case was not found');
+  }
+
+  const [before] = await db
+    .select(selectCaseVersionFields())
+    .from(schema.caseVersions)
+    .where(and(eq(schema.caseVersions.id, input.versionId), eq(schema.caseVersions.caseId, caseRow.id)))
+    .limit(1);
+
+  if (!before) {
+    throw new ApiError(404, 'not_found', 'Case version was not found');
+  }
+
+  const now = new Date();
+  const [version] = await db
+    .update(schema.caseVersions)
+    .set({
+      publishedAt: before.publishedAt ?? now,
+      updatedAt: now,
+    })
+    .where(eq(schema.caseVersions.id, before.id))
+    .returning(selectCaseVersionFields());
+
+  await writeCaseAuditLog({
+    principal: input.principal,
+    action: 'case_version.publish',
+    targetType: 'case_version',
+    targetId: version.id,
+    before: serializeAdminCaseVersion(before),
+    after: serializeAdminCaseVersion(version),
+    requestId: input.requestId,
+  });
+
+  return {
+    version: serializeAdminCaseVersion(version),
+  };
 }
 
 export async function listPublishedCases(input: { cursor?: string; limit?: number }) {

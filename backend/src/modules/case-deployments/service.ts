@@ -239,6 +239,49 @@ export async function listCaseDeployments(input: {
   };
 }
 
+export async function listAdminCaseDeployments(input: {
+  cursor?: string;
+  limit?: number;
+}) {
+  await applyCaseDeploymentTimeouts();
+
+  const limit = input.limit ?? DEFAULT_LIMIT;
+  const decodedCursor = decodeCursor(input.cursor);
+  const rows = await db
+    .select(selectDeploymentFields())
+    .from(schema.caseDeployments)
+    .where(
+      decodedCursor
+        ? or(
+            lt(schema.caseDeployments.createdAt, decodedCursor.createdAt),
+            and(
+              eq(schema.caseDeployments.createdAt, decodedCursor.createdAt),
+              lt(schema.caseDeployments.id, decodedCursor.id),
+            ),
+          )
+        : undefined,
+    )
+    .orderBy(desc(schema.caseDeployments.createdAt), desc(schema.caseDeployments.id))
+    .limit(limit + 1);
+
+  const pageRows = rows.slice(0, limit);
+  const nextRow = rows.length > limit ? pageRows.at(-1) : null;
+
+  return {
+    items: pageRows.map(serializeDeployment),
+    pageInfo: {
+      nextCursor:
+        nextRow
+          ? encodeCursor({
+              createdAt: nextRow.createdAt.toISOString(),
+              id: nextRow.id,
+            })
+          : null,
+      hasNextPage: rows.length > limit,
+    },
+  };
+}
+
 function createArtifactStorage() {
   return new LocalArtifactStorage(env.PUBLIC_BASE_URL ?? `http://127.0.0.1:${env.PORT}`);
 }
