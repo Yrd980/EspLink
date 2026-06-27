@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Space, Typography } from 'antd';
-import { RobotOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { adminApi, describeApiError } from '../../api';
 import { completeAuthingLogin, startAuthingLogin } from '../../auth/oidc';
@@ -97,8 +96,7 @@ export default function LoginPage() {
       <Card style={{ width: 420, boxShadow: '0 4px 24px rgba(0,0,0,0.1)' }}>
         <Space direction="vertical" size={20} style={{ width: '100%' }}>
           <div style={{ textAlign: 'center' }}>
-            <RobotOutlined style={{ fontSize: 48, color: '#1677ff' }} />
-            <Typography.Title level={3} style={{ marginTop: 12, marginBottom: 4 }}>EspLink Admin</Typography.Title>
+            <Typography.Title level={3} style={{ marginTop: 0, marginBottom: 4 }}>EspLink Admin</Typography.Title>
             <Typography.Text type="secondary">Authing permission protected admin client</Typography.Text>
           </div>
           <Alert

@@ -11,7 +11,6 @@ import {
   FileImageOutlined,
   LogoutOutlined,
   MobileOutlined,
-  RobotOutlined,
   ShoppingOutlined,
   TeamOutlined,
   UserOutlined,
@@ -65,7 +64,6 @@ export default function AppLayout() {
     <Layout style={{ minHeight: '100vh' }}>
       <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} theme="dark" width={248}>
         <div style={{ height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <RobotOutlined style={{ color: '#1677ff', fontSize: 22 }} />
           {!collapsed && <span style={{ color: '#fff', fontWeight: 600, fontSize: 15 }}>EspLink Admin</span>}
         </div>
         <Menu
