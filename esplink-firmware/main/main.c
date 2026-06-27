@@ -18,6 +18,7 @@
 #include "app_wifi.h"
 #include "app_ws.h"
 #include "app_ota.h"
+#include "app_device_api.h"
 #include "app_button.h"
 #include "app_cube_demo.h"
 #include "app_boot_signing.h"
@@ -147,6 +148,7 @@ static void free_ota_update(app_ota_update_t *update)
     free((void *)update->version);
     free((void *)update->sha256);
     free((void *)update->result_url);
+    free((void *)update->firmware_release_id);
     memset(update, 0, sizeof(*update));
 }
 
@@ -167,8 +169,10 @@ static bool parse_ota_update(cJSON *ota_obj, app_ota_update_t *update)
 
     cJSON *size = cJSON_GetObjectItem(ota_obj, "size_bytes");
     update->size_bytes = cJSON_IsNumber(size) ? size->valueint : 0;
-    cJSON *release_id = cJSON_GetObjectItem(ota_obj, "release_id");
-    update->release_id = cJSON_IsNumber(release_id) ? release_id->valueint : 0;
+    update->firmware_release_id = json_strdup(ota_obj, "firmwareReleaseId");
+    if (!update->firmware_release_id) {
+        update->firmware_release_id = json_strdup(ota_obj, "firmware_release_id");
+    }
     update->force = cJSON_IsTrue(cJSON_GetObjectItem(ota_obj, "force"));
     return true;
 }
@@ -309,6 +313,7 @@ static void boot_register_task(void *arg)
         if (app_nvs_has_token()) {
             ESP_LOGI(TAG, "device credential already exists, skipping provisioning registration");
             set_state(STATE_ONLINE);
+            app_device_api_start();
             start_product_app();
         } else {
             ESP_LOGE(TAG, "boot register missing provisioning session id");
@@ -445,6 +450,7 @@ static void boot_register_task(void *arg)
         connect_to_server();
     } else {
         ESP_LOGI(TAG, "no websocket_url in registration response, staying in device API mode");
+        app_device_api_start();
     }
     start_product_app();
     vTaskDelete(NULL);

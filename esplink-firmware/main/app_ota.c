@@ -1,6 +1,7 @@
 #include "app_ota.h"
 #include "app_boot_signing.h"
 #include "app_device.h"
+#include "app_nvs.h"
 #include "board_config.h"
 #include "esp_crt_bundle.h"
 #include "esp_https_ota.h"
@@ -74,7 +75,7 @@ static const char *default_result_url(void)
     const char *check_url = CONFIG_ESPLINK_BOOT_REGISTER_URL;
     const char *check_suffix = "/api/ota/check";
     const char *registration_suffix = "/api/device/registrations";
-    const char *result_suffix = "/api/ota/result";
+    const char *result_suffix = "/api/device/ota/results";
     size_t check_len = strlen(check_url);
     size_t suffix_len = strlen(check_suffix);
 
@@ -308,26 +309,44 @@ static esp_err_t app_ota_report_result(const app_ota_update_t *update,
     char body[768];
     int written = snprintf(body,
                            sizeof(body),
-                           "{\"mac\":\"%s\",\"sn\":\"%s\",\"board_type\":\"%s\","
-                           "\"from_version\":\"%s\",\"target_version\":\"%s\","
-                           "\"status\":\"%s\",\"release_id\":%d,\"bytes_written\":%d",
-                           app_device_get_mac_str(),
-                           app_device_get_sn(),
+                           "{\"boardType\":\"%s\","
+                           "\"fromVersion\":\"%s\","
+                           "\"status\":\"%s\",\"bytesWritten\":%d",
                            BOARD_TYPE,
                            app_device_get_firmware_version(),
-                           update && update->version ? update->version : "",
                            status,
-                           update ? update->release_id : 0,
                            update ? update->size_bytes : 0);
     if (written < 0 || written >= (int)sizeof(body)) {
         return ESP_ERR_NO_MEM;
     }
 
     size_t used = strlen(body);
+    if (update && update->version && update->version[0]) {
+        written = snprintf(body + used,
+                           sizeof(body) - used,
+                           ",\"targetVersion\":\"%s\"",
+                           update->version);
+        if (written < 0 || written >= (int)(sizeof(body) - used)) {
+            return ESP_ERR_NO_MEM;
+        }
+        used = strlen(body);
+    }
+
+    if (update && update->firmware_release_id && update->firmware_release_id[0]) {
+        written = snprintf(body + used,
+                           sizeof(body) - used,
+                           ",\"firmwareReleaseId\":\"%s\"",
+                           update->firmware_release_id);
+        if (written < 0 || written >= (int)(sizeof(body) - used)) {
+            return ESP_ERR_NO_MEM;
+        }
+        used = strlen(body);
+    }
+
     if (error_code && error_code[0]) {
         written = snprintf(body + used,
                            sizeof(body) - used,
-                           ",\"error_code\":\"%s\"",
+                           ",\"errorCode\":\"%s\"",
                            error_code);
         if (written < 0 || written >= (int)(sizeof(body) - used)) {
             return ESP_ERR_NO_MEM;
@@ -338,7 +357,7 @@ static esp_err_t app_ota_report_result(const app_ota_update_t *update,
     if (error_message && error_message[0]) {
         written = snprintf(body + used,
                            sizeof(body) - used,
-                           ",\"error_message\":\"%s\"",
+                           ",\"errorMessage\":\"%s\"",
                            error_message);
         if (written < 0 || written >= (int)(sizeof(body) - used)) {
             return ESP_ERR_NO_MEM;
@@ -387,6 +406,21 @@ static esp_err_t app_ota_report_result(const app_ota_update_t *update,
 
     esp_http_client_set_method(client, HTTP_METHOD_POST);
     esp_http_client_set_header(client, "Content-Type", "application/json");
+
+    if (strstr(url, "/api/device/") != NULL) {
+        char token[256] = {0};
+        esp_err_t token_err = app_nvs_get_token(token, sizeof(token));
+        if (token_err == ESP_OK && token[0] != '\0') {
+            char authorization[320];
+            written = snprintf(authorization, sizeof(authorization), "Bearer %s", token);
+            if (written > 0 && written < (int)sizeof(authorization)) {
+                esp_http_client_set_header(client, "Authorization", authorization);
+            }
+        } else {
+            ESP_LOGW(TAG, "device credential token is not available for OTA result");
+        }
+    }
+
     esp_http_client_set_post_field(client, body, strlen(body));
     esp_err_t err = esp_http_client_perform(client);
     int http_status = esp_http_client_get_status_code(client);
@@ -477,7 +511,7 @@ esp_err_t app_ota_check_and_upgrade(const char *check_url)
         .sha256 = NULL,
         .result_url = NULL,
         .size_bytes = 0,
-        .release_id = 0,
+        .firmware_release_id = NULL,
         .force = false,
     };
     cJSON_Delete(root);
@@ -563,7 +597,7 @@ esp_err_t app_ota_upgrade_from_url(const char *fw_url)
         .sha256 = NULL,
         .result_url = NULL,
         .size_bytes = 0,
-        .release_id = 0,
+        .firmware_release_id = NULL,
         .force = true,
     };
     return app_ota_upgrade(&update);

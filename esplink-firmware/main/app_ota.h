@@ -8,7 +8,7 @@ typedef struct {
     const char *sha256;
     const char *result_url;
     int size_bytes;
-    int release_id;
+    const char *firmware_release_id;
     bool force;
 } app_ota_update_t;
 

@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import {
   CreateFirmwareReleaseRequestSchema,
+  DeviceOtaResultRequestSchema,
   FirmwareReleaseListQuerySchema,
   RollbackFirmwareReleaseRequestSchema,
   UpdateFirmwareReleaseStatusRequestSchema,
@@ -16,6 +17,7 @@ import {
   listFirmwareReleases,
   listPublishedFirmwareReleases,
   publishFirmwareRelease,
+  recordDeviceOtaResult,
   rollbackFirmwareRelease,
   updateFirmwareReleaseStatus,
 } from './service';
@@ -105,7 +107,20 @@ export const adminOtaRoutes = new Hono<{ Variables: AppVariables }>()
     );
   });
 
-export const deviceOtaRoutes = new Hono<{ Variables: AppVariables }>().get('/tasks/current', async (c) => {
-  const principal = c.get('devicePrincipal')!;
-  return c.json(await getCurrentDeviceOtaTask(principal.deviceId));
-});
+export const deviceOtaRoutes = new Hono<{ Variables: AppVariables }>()
+  .get('/tasks/current', async (c) => {
+    const principal = c.get('devicePrincipal')!;
+    return c.json(await getCurrentDeviceOtaTask(principal.deviceId));
+  })
+  .post('/results', jsonValidator(DeviceOtaResultRequestSchema), async (c) => {
+    const principal = c.get('devicePrincipal')!;
+    const body = c.req.valid('json');
+
+    return c.json(
+      await recordDeviceOtaResult({
+        deviceId: principal.deviceId,
+        body,
+        requestId: c.get('requestId'),
+      }),
+    );
+  });

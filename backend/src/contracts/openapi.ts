@@ -56,6 +56,8 @@ import {
   DeviceCapabilityReportRequestSchema,
   DeviceCapabilityReportResponseSchema,
   DeviceDetailResponseSchema,
+  DeviceOtaResultRequestSchema,
+  DeviceOtaResultResponseSchema,
   DeviceOtaTaskResponseSchema,
   DeviceListResponseSchema,
   FirmwareReleaseListQuerySchema,
@@ -155,6 +157,8 @@ registry.register('DeviceCapabilityReportRequest', DeviceCapabilityReportRequest
 registry.register('DeviceCapabilityReportResponse', DeviceCapabilityReportResponseSchema);
 registry.register('DeviceDetailResponse', DeviceDetailResponseSchema);
 registry.register('AdminDeviceDetailResponse', AdminDeviceDetailResponseSchema);
+registry.register('DeviceOtaResultRequest', DeviceOtaResultRequestSchema);
+registry.register('DeviceOtaResultResponse', DeviceOtaResultResponseSchema);
 registry.register('PublicCaseSummary', PublicCaseSummarySchema);
 registry.register('PublicCaseListQuery', PublicCaseListQuerySchema);
 registry.register('PublicCaseListResponse', PublicCaseListResponseSchema);
@@ -1318,6 +1322,32 @@ registry.registerPath({
         },
       },
     },
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/device/ota/results',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: DeviceOtaResultRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Recorded a device OTA execution result',
+      content: {
+        'application/json': {
+          schema: DeviceOtaResultResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
     401: UnauthorizedResponse,
   },
 });

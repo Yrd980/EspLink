@@ -708,6 +708,23 @@ export const DeviceOtaTaskResponseSchema = z.object({
 });
 export type DeviceOtaTaskResponse = z.infer<typeof DeviceOtaTaskResponseSchema>;
 
+export const DeviceOtaResultRequestSchema = z.object({
+  firmwareReleaseId: z.string().uuid().optional(),
+  fromVersion: z.string().min(1).max(64).optional(),
+  targetVersion: z.string().min(1).max(64).optional(),
+  boardType: z.string().min(1).max(64).optional(),
+  status: z.enum(['started', 'success', 'download_failed', 'sha_mismatch', 'failed']),
+  bytesWritten: z.number().int().nonnegative().optional(),
+  errorCode: z.string().min(1).max(128).optional(),
+  errorMessage: z.string().min(1).max(2048).optional(),
+});
+export type DeviceOtaResultRequest = z.infer<typeof DeviceOtaResultRequestSchema>;
+
+export const DeviceOtaResultResponseSchema = z.object({
+  accepted: z.literal(true),
+});
+export type DeviceOtaResultResponse = z.infer<typeof DeviceOtaResultResponseSchema>;
+
 export const AuditLogSchema = z.object({
   id: z.string().uuid(),
   actorUserId: z.string().uuid().nullable(),

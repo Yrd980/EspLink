@@ -1,6 +1,7 @@
 import { and, desc, eq, lt, or } from 'drizzle-orm';
 import type {
   CreateFirmwareReleaseRequest,
+  DeviceOtaResultRequest,
   FirmwareRelease,
   RollbackFirmwareReleaseRequest,
   UpdateFirmwareReleaseStatusRequest,
@@ -490,4 +491,51 @@ export async function getCurrentDeviceOtaTask(deviceId: string) {
       },
     },
   };
+}
+
+export async function recordDeviceOtaResult(input: {
+  deviceId: string;
+  body: DeviceOtaResultRequest;
+  requestId?: string;
+}) {
+  const now = new Date();
+
+  if (input.body.status === 'success' && input.body.targetVersion) {
+    await db
+      .update(schema.devices)
+      .set({
+        firmwareVersion: input.body.targetVersion,
+        lastSeenAt: now,
+        updatedAt: now,
+      })
+      .where(eq(schema.devices.id, input.deviceId));
+  } else {
+    await db
+      .update(schema.devices)
+      .set({
+        lastSeenAt: now,
+        updatedAt: now,
+      })
+      .where(eq(schema.devices.id, input.deviceId));
+  }
+
+  await db.insert(schema.auditLogs).values({
+    action: `firmware_ota.${input.body.status}`,
+    targetType: 'firmware_release',
+    targetId: input.body.firmwareReleaseId ?? null,
+    after: {
+      deviceId: input.deviceId,
+      firmwareReleaseId: input.body.firmwareReleaseId ?? null,
+      fromVersion: input.body.fromVersion ?? null,
+      targetVersion: input.body.targetVersion ?? null,
+      boardType: input.body.boardType ?? null,
+      status: input.body.status,
+      bytesWritten: input.body.bytesWritten ?? null,
+      errorCode: input.body.errorCode ?? null,
+      errorMessage: input.body.errorMessage ?? null,
+    },
+    requestId: input.requestId,
+  });
+
+  return { accepted: true as const };
 }
