@@ -68,6 +68,7 @@ import {
   PublicMallRecommendationSchema,
   RegisterDeviceRequestSchema,
   RegisterDeviceResponseSchema,
+  UpdateCaseImagesRequestSchema,
   UpdateCaseRequestSchema,
   UpdateMallRecommendationRequestSchema,
 } from './http';
@@ -111,6 +112,7 @@ registry.register('AdminCaseListResponse', AdminCaseListResponseSchema);
 registry.register('AdminCaseDetailResponse', AdminCaseDetailResponseSchema);
 registry.register('CreateCaseRequest', CreateCaseRequestSchema);
 registry.register('UpdateCaseRequest', UpdateCaseRequestSchema);
+registry.register('UpdateCaseImagesRequest', UpdateCaseImagesRequestSchema);
 registry.register('CreateCaseVersionRequest', CreateCaseVersionRequestSchema);
 registry.register('AdminCaseResponse', AdminCaseResponseSchema);
 registry.register('AdminCaseVersionResponse', AdminCaseVersionResponseSchema);
@@ -561,6 +563,40 @@ registry.registerPath({
   responses: {
     200: {
       description: 'Updated case',
+      content: {
+        'application/json': {
+          schema: AdminCaseResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+    404: {
+      description: 'Case not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/admin/cases/{slug}/images',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: UpdateCaseImagesRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Updated ordered case image assets',
       content: {
         'application/json': {
           schema: AdminCaseResponseSchema,

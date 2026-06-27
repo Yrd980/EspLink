@@ -179,6 +179,24 @@ export const cases = pgTable(
   }),
 );
 
+export const caseMediaAssets = pgTable(
+  'case_media_assets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    caseId: uuid('case_id').notNull().references(() => cases.id),
+    mediaAssetId: uuid('media_asset_id').notNull().references(() => mediaAssets.id),
+    sortOrder: integer('sort_order').notNull().default(0),
+    ...timestamps,
+  },
+  (table) => ({
+    caseSortIdx: index('case_media_assets_case_sort_idx').on(table.caseId, table.sortOrder),
+    caseAssetUnique: uniqueIndex('case_media_assets_case_asset_idx').on(
+      table.caseId,
+      table.mediaAssetId,
+    ),
+  }),
+);
+
 export const caseVersions = pgTable(
   'case_versions',
   {

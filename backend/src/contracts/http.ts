@@ -294,6 +294,7 @@ export const AdminCaseSchema = z.object({
   title: z.string(),
   summary: z.string().nullable(),
   description: z.string().nullable(),
+  images: z.array(PublicMediaAssetSchema),
   lifecycleStatus: PublicationLifecycleStatusSchema,
   publishedAt: z.string().datetime().nullable(),
   createdAt: z.string().datetime(),
@@ -349,6 +350,16 @@ export const CreateCaseVersionRequestSchema = z.object({
   recommendedFirmwareVersion: z.string().min(1).max(64).nullable().optional(),
 });
 export type CreateCaseVersionRequest = z.infer<typeof CreateCaseVersionRequestSchema>;
+
+export const UpdateCaseImagesRequestSchema = z.object({
+  images: z.array(
+    z.object({
+      mediaAssetId: z.string().uuid(),
+      sortOrder: z.number().int().optional(),
+    }),
+  ),
+});
+export type UpdateCaseImagesRequest = z.infer<typeof UpdateCaseImagesRequestSchema>;
 
 export const AdminCaseResponseSchema = z.object({
   case: AdminCaseSchema,

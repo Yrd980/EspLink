@@ -1,6 +1,6 @@
 {
-  "id": "f2ff6387-06ba-4f84-96a7-7ab548d8f5cb",
-  "prevId": "00000000-0000-0000-0000-000000000000",
+  "id": "7177ed71-6cf5-404a-a236-eb96a354a5d9",
+  "prevId": "f2ff6387-06ba-4f84-96a7-7ab548d8f5cb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -397,6 +397,129 @@
           "tableTo": "case_versions",
           "columnsFrom": [
             "case_version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.case_media_assets": {
+      "name": "case_media_assets",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "case_id": {
+          "name": "case_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "media_asset_id": {
+          "name": "media_asset_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp (0)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp (0)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "case_media_assets_case_sort_idx": {
+          "name": "case_media_assets_case_sort_idx",
+          "columns": [
+            {
+              "expression": "case_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sort_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "case_media_assets_case_asset_idx": {
+          "name": "case_media_assets_case_asset_idx",
+          "columns": [
+            {
+              "expression": "case_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "media_asset_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "case_media_assets_case_id_cases_id_fk": {
+          "name": "case_media_assets_case_id_cases_id_fk",
+          "tableFrom": "case_media_assets",
+          "tableTo": "cases",
+          "columnsFrom": [
+            "case_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "case_media_assets_media_asset_id_media_assets_id_fk": {
+          "name": "case_media_assets_media_asset_id_media_assets_id_fk",
+          "tableFrom": "case_media_assets",
+          "tableTo": "media_assets",
+          "columnsFrom": [
+            "media_asset_id"
           ],
           "columnsTo": [
             "id"

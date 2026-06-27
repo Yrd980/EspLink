@@ -5,9 +5,11 @@ import type {
   CaseCompatibilitySummary,
   CreateCaseRequest,
   CreateCaseVersionRequest,
+  PublicMediaAsset,
   PublicCaseDetail,
   PublicCaseSummary,
   UpdateCaseRequest,
+  UpdateCaseImagesRequest,
 } from '../../contracts/http';
 import { db, schema } from '../../db';
 import { ApiError } from '../../lib/api-error';
@@ -53,6 +55,16 @@ type PublicCaseCursor = {
 type AdminCaseCursor = {
   updatedAt: string;
   id: string;
+};
+
+type CaseImageRow = {
+  caseId: string;
+  id: string;
+  url: string;
+  contentType: string;
+  sizeBytes: number | null;
+  checksumSha256: string | null;
+  sortOrder: number;
 };
 
 function encodeCursor(cursor: PublicCaseCursor) {
@@ -140,13 +152,14 @@ function serializeCompatibilitySummary(
 function serializePublicCaseSummary(
   row: CaseRow,
   version: CaseVersionRow | null,
+  images: PublicMediaAsset[] = [],
 ): PublicCaseSummary {
   return {
     id: row.id,
     slug: row.slug,
     title: row.title,
     summary: row.summary,
-    images: [],
+    images,
     currentVersion: version?.version ?? null,
     compatibilitySummary: serializeCompatibilitySummary(version),
     recommendedFirmwareVersion: version?.recommendedFirmwareVersion ?? null,
@@ -157,9 +170,10 @@ function serializePublicCaseSummary(
 function serializePublicCaseDetail(
   row: CaseRow,
   version: CaseVersionRow | null,
+  images: PublicMediaAsset[] = [],
 ): PublicCaseDetail {
   return {
-    ...serializePublicCaseSummary(row, version),
+    ...serializePublicCaseSummary(row, version, images),
     description: row.description,
   };
 }
@@ -190,6 +204,7 @@ function serializeAdminCase(
     createdAt: Date;
   },
   version: CaseVersionRow | null,
+  images: PublicMediaAsset[] = [],
 ): AdminCase {
   return {
     id: row.id,
@@ -197,11 +212,22 @@ function serializeAdminCase(
     title: row.title,
     summary: row.summary,
     description: row.description,
+    images,
     lifecycleStatus: row.lifecycleStatus,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     currentVersion: version ? serializeAdminCaseVersion(version) : null,
+  };
+}
+
+function serializeCaseImage(row: CaseImageRow): PublicMediaAsset {
+  return {
+    id: row.id,
+    url: row.url,
+    contentType: row.contentType,
+    sizeBytes: row.sizeBytes,
+    checksumSha256: row.checksumSha256,
   };
 }
 
@@ -300,6 +326,37 @@ async function findCurrentPublishedVersions(caseIds: string[]) {
   return currentByCaseId;
 }
 
+async function findCaseImages(caseIds: string[]) {
+  if (caseIds.length === 0) {
+    return new Map<string, PublicMediaAsset[]>();
+  }
+
+  const rows = await db
+    .select({
+      caseId: schema.caseMediaAssets.caseId,
+      id: schema.mediaAssets.id,
+      url: schema.mediaAssets.url,
+      contentType: schema.mediaAssets.contentType,
+      sizeBytes: schema.mediaAssets.sizeBytes,
+      checksumSha256: schema.mediaAssets.checksumSha256,
+      sortOrder: schema.caseMediaAssets.sortOrder,
+    })
+    .from(schema.caseMediaAssets)
+    .innerJoin(schema.mediaAssets, eq(schema.caseMediaAssets.mediaAssetId, schema.mediaAssets.id))
+    .where(inArray(schema.caseMediaAssets.caseId, caseIds))
+    .orderBy(schema.caseMediaAssets.sortOrder, schema.caseMediaAssets.createdAt);
+
+  const imagesByCaseId = new Map<string, PublicMediaAsset[]>();
+
+  for (const row of rows) {
+    const images = imagesByCaseId.get(row.caseId) ?? [];
+    images.push(serializeCaseImage(row));
+    imagesByCaseId.set(row.caseId, images);
+  }
+
+  return imagesByCaseId;
+}
+
 async function getAdminCaseBySlug(slug: string) {
   const [row] = await db
     .select(selectAdminCaseFields())
@@ -331,11 +388,21 @@ export async function listAdminCases(input: { cursor?: string; limit?: number })
     .limit(limit + 1);
 
   const pageRows = rows.slice(0, limit);
-  const versionsByCaseId = await findCurrentPublishedVersions(pageRows.map((row) => row.id));
+  const caseIds = pageRows.map((row) => row.id);
+  const [versionsByCaseId, imagesByCaseId] = await Promise.all([
+    findCurrentPublishedVersions(caseIds),
+    findCaseImages(caseIds),
+  ]);
   const nextRow = rows.length > limit ? pageRows.at(-1) : null;
 
   return {
-    items: pageRows.map((row) => serializeAdminCase(row, versionsByCaseId.get(row.id) ?? null)),
+    items: pageRows.map((row) =>
+      serializeAdminCase(
+        row,
+        versionsByCaseId.get(row.id) ?? null,
+        imagesByCaseId.get(row.id) ?? [],
+      ),
+    ),
     pageInfo: {
       nextCursor: nextRow
         ? encodeAdminCaseCursor({
@@ -361,10 +428,17 @@ export async function getAdminCaseDetail(slug: string) {
     .where(eq(schema.caseVersions.caseId, row.id))
     .orderBy(desc(schema.caseVersions.publishedAt), desc(schema.caseVersions.createdAt));
 
-  const versionsByCaseId = await findCurrentPublishedVersions([row.id]);
+  const [versionsByCaseId, imagesByCaseId] = await Promise.all([
+    findCurrentPublishedVersions([row.id]),
+    findCaseImages([row.id]),
+  ]);
 
   return {
-    case: serializeAdminCase(row, versionsByCaseId.get(row.id) ?? null),
+    case: serializeAdminCase(
+      row,
+      versionsByCaseId.get(row.id) ?? null,
+      imagesByCaseId.get(row.id) ?? [],
+    ),
     versions: versions.map(serializeAdminCaseVersion),
   };
 }
@@ -446,8 +520,15 @@ export async function updateAdminCase(input: {
     throw new ApiError(404, 'not_found', 'Case was not found');
   }
 
-  const versionsByCaseId = await findCurrentPublishedVersions([row.id]);
-  const serialized = serializeAdminCase(row, versionsByCaseId.get(row.id) ?? null);
+  const [versionsByCaseId, imagesByCaseId] = await Promise.all([
+    findCurrentPublishedVersions([row.id]),
+    findCaseImages([row.id]),
+  ]);
+  const serialized = serializeAdminCase(
+    row,
+    versionsByCaseId.get(row.id) ?? null,
+    imagesByCaseId.get(row.id) ?? [],
+  );
 
   await writeCaseAuditLog({
     principal: input.principal,
@@ -461,6 +542,79 @@ export async function updateAdminCase(input: {
 
   return {
     case: serialized,
+  };
+}
+
+export async function updateAdminCaseImages(input: {
+  slug: string;
+  body: UpdateCaseImagesRequest;
+  principal: AdminPrincipal;
+  requestId?: string;
+}) {
+  const before = await getAdminCaseDetail(input.slug);
+  const caseRow = await getAdminCaseBySlug(input.slug);
+
+  if (!caseRow) {
+    throw new ApiError(404, 'not_found', 'Case was not found');
+  }
+
+  const mediaAssetIds = input.body.images.map((image) => image.mediaAssetId);
+  const uniqueMediaAssetIds = [...new Set(mediaAssetIds)];
+
+  if (uniqueMediaAssetIds.length !== mediaAssetIds.length) {
+    throw new ApiError(400, 'validation_failed', 'Case images must not contain duplicate media assets');
+  }
+
+  if (uniqueMediaAssetIds.length > 0) {
+    const assets = await db
+      .select({ id: schema.mediaAssets.id })
+      .from(schema.mediaAssets)
+      .where(inArray(schema.mediaAssets.id, uniqueMediaAssetIds));
+
+    if (assets.length !== uniqueMediaAssetIds.length) {
+      throw new ApiError(400, 'validation_failed', 'One or more media assets do not exist');
+    }
+  }
+
+  const now = new Date();
+
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.caseMediaAssets).where(eq(schema.caseMediaAssets.caseId, caseRow.id));
+
+    if (input.body.images.length > 0) {
+      await tx.insert(schema.caseMediaAssets).values(
+        input.body.images.map((image, index) => ({
+          caseId: caseRow.id,
+          mediaAssetId: image.mediaAssetId,
+          sortOrder: image.sortOrder ?? index,
+          createdAt: now,
+          updatedAt: now,
+        })),
+      );
+    }
+
+    await tx
+      .update(schema.cases)
+      .set({
+        updatedAt: now,
+      })
+      .where(eq(schema.cases.id, caseRow.id));
+  });
+
+  const after = await getAdminCaseDetail(input.slug);
+
+  await writeCaseAuditLog({
+    principal: input.principal,
+    action: 'case.images.update',
+    targetType: 'case',
+    targetId: caseRow.id,
+    before: before.case.images,
+    after: after.case.images,
+    requestId: input.requestId,
+  });
+
+  return {
+    case: after.case,
   };
 }
 
@@ -591,11 +745,21 @@ export async function listPublishedCases(input: { cursor?: string; limit?: numbe
     .limit(limit + 1);
 
   const pageRows = rows.slice(0, limit);
-  const versionsByCaseId = await findCurrentPublishedVersions(pageRows.map((row) => row.id));
+  const caseIds = pageRows.map((row) => row.id);
+  const [versionsByCaseId, imagesByCaseId] = await Promise.all([
+    findCurrentPublishedVersions(caseIds),
+    findCaseImages(caseIds),
+  ]);
   const nextRow = rows.length > limit ? pageRows.at(-1) : null;
 
   return {
-    items: pageRows.map((row) => serializePublicCaseSummary(row, versionsByCaseId.get(row.id) ?? null)),
+    items: pageRows.map((row) =>
+      serializePublicCaseSummary(
+        row,
+        versionsByCaseId.get(row.id) ?? null,
+        imagesByCaseId.get(row.id) ?? [],
+      ),
+    ),
     pageInfo: {
       nextCursor:
         nextRow?.publishedAt
@@ -633,10 +797,17 @@ export async function getPublishedCaseDetail(slug: string) {
     throw new ApiError(404, 'not_found', 'Published case was not found');
   }
 
-  const versionsByCaseId = await findCurrentPublishedVersions([row.id]);
+  const [versionsByCaseId, imagesByCaseId] = await Promise.all([
+    findCurrentPublishedVersions([row.id]),
+    findCaseImages([row.id]),
+  ]);
 
   return {
-    case: serializePublicCaseDetail(row, versionsByCaseId.get(row.id) ?? null),
+    case: serializePublicCaseDetail(
+      row,
+      versionsByCaseId.get(row.id) ?? null,
+      imagesByCaseId.get(row.id) ?? [],
+    ),
   };
 }
 

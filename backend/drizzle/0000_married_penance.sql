@@ -42,6 +42,15 @@ CREATE TABLE "case_deployments" (
 	"updated_at" timestamp (0) DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "case_media_assets" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"case_id" uuid NOT NULL,
+	"media_asset_id" uuid NOT NULL,
+	"sort_order" integer DEFAULT 0 NOT NULL,
+	"created_at" timestamp (0) DEFAULT now() NOT NULL,
+	"updated_at" timestamp (0) DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "case_versions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"case_id" uuid NOT NULL,
@@ -180,6 +189,8 @@ ALTER TABLE "audit_logs" ADD CONSTRAINT "audit_logs_actor_user_id_users_id_fk" F
 ALTER TABLE "case_deployments" ADD CONSTRAINT "case_deployments_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "case_deployments" ADD CONSTRAINT "case_deployments_device_id_devices_id_fk" FOREIGN KEY ("device_id") REFERENCES "public"."devices"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "case_deployments" ADD CONSTRAINT "case_deployments_case_version_id_case_versions_id_fk" FOREIGN KEY ("case_version_id") REFERENCES "public"."case_versions"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "case_media_assets" ADD CONSTRAINT "case_media_assets_case_id_cases_id_fk" FOREIGN KEY ("case_id") REFERENCES "public"."cases"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "case_media_assets" ADD CONSTRAINT "case_media_assets_media_asset_id_media_assets_id_fk" FOREIGN KEY ("media_asset_id") REFERENCES "public"."media_assets"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "case_versions" ADD CONSTRAINT "case_versions_case_id_cases_id_fk" FOREIGN KEY ("case_id") REFERENCES "public"."cases"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "device_capability_reports" ADD CONSTRAINT "device_capability_reports_device_id_devices_id_fk" FOREIGN KEY ("device_id") REFERENCES "public"."devices"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "device_credentials" ADD CONSTRAINT "device_credentials_device_id_devices_id_fk" FOREIGN KEY ("device_id") REFERENCES "public"."devices"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -193,6 +204,8 @@ CREATE INDEX "audit_logs_target_idx" ON "audit_logs" USING btree ("target_type",
 CREATE INDEX "audit_logs_created_at_idx" ON "audit_logs" USING btree ("created_at");--> statement-breakpoint
 CREATE INDEX "case_deployments_device_status_idx" ON "case_deployments" USING btree ("device_id","status");--> statement-breakpoint
 CREATE INDEX "case_deployments_user_created_at_idx" ON "case_deployments" USING btree ("user_id","created_at");--> statement-breakpoint
+CREATE INDEX "case_media_assets_case_sort_idx" ON "case_media_assets" USING btree ("case_id","sort_order");--> statement-breakpoint
+CREATE UNIQUE INDEX "case_media_assets_case_asset_idx" ON "case_media_assets" USING btree ("case_id","media_asset_id");
 CREATE UNIQUE INDEX "case_versions_case_id_version_idx" ON "case_versions" USING btree ("case_id","version");--> statement-breakpoint
 CREATE UNIQUE INDEX "cases_slug_idx" ON "cases" USING btree ("slug");--> statement-breakpoint
 CREATE INDEX "cases_lifecycle_published_at_idx" ON "cases" USING btree ("lifecycle_status","published_at");--> statement-breakpoint

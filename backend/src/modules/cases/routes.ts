@@ -6,6 +6,7 @@ import {
   CreateCaseRequestSchema,
   CreateCaseVersionRequestSchema,
   PublicCaseListQuerySchema,
+  UpdateCaseImagesRequestSchema,
   UpdateCaseRequestSchema,
 } from '../../contracts/http';
 import { ApiError } from '../../lib/api-error';
@@ -23,6 +24,7 @@ import {
   listPublishedCases,
   publishAdminCaseVersion,
   updateAdminCase,
+  updateAdminCaseImages,
 } from './service';
 
 export const publicCaseRoutes = new Hono<{ Variables: AppVariables }>()
@@ -104,6 +106,19 @@ export const adminCaseRoutes = new Hono<{ Variables: AppVariables }>()
 
     return c.json(
       await updateAdminCase({
+        slug: c.req.param('slug'),
+        body,
+        principal,
+        requestId: c.get('requestId'),
+      }),
+    );
+  })
+  .put('/:slug/images', jsonValidator(UpdateCaseImagesRequestSchema), async (c) => {
+    const principal = c.get('adminPrincipal')!;
+    const body = c.req.valid('json');
+
+    return c.json(
+      await updateAdminCaseImages({
         slug: c.req.param('slug'),
         body,
         principal,
