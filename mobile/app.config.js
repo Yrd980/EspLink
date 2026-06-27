@@ -43,12 +43,23 @@ function normalizeBaseUrl(value) {
   return (value || '').replace(/\/+$/, '');
 }
 
+function inferApiBaseUrl(env, config) {
+  const explicitApiBaseUrl = normalizeBaseUrl(env.EXPO_PUBLIC_API_BASE_URL);
+  if (explicitApiBaseUrl) {
+    return explicitApiBaseUrl;
+  }
+
+  const localPortUrl = env.PORT ? `http://localhost:${env.PORT}` : '';
+  if (env.EXPO_OS === 'web' && localPortUrl) {
+    return localPortUrl;
+  }
+
+  return normalizeBaseUrl(env.PUBLIC_BASE_URL) || localPortUrl || config.expo.extra.apiBaseUrl;
+}
+
 module.exports = () => {
   const env = localEnv();
-  const apiBaseUrl =
-    normalizeBaseUrl(env.EXPO_PUBLIC_API_BASE_URL) ||
-    normalizeBaseUrl(env.PUBLIC_BASE_URL) ||
-    (env.PORT ? `http://localhost:${env.PORT}` : baseConfig.expo.extra.apiBaseUrl);
+  const apiBaseUrl = inferApiBaseUrl(env, baseConfig);
 
   return {
     ...baseConfig.expo,

@@ -5,6 +5,7 @@ import { Hono } from 'hono';
 import { env } from './env';
 import { createOpenApiDocument } from './contracts/openapi';
 import { ApiError, jsonApiError } from './lib/api-error';
+import { corsCredentials, resolveCorsOrigin } from './lib/cors';
 import { requestId } from './lib/request-id';
 import {
   requireAdminPermission,
@@ -47,8 +48,8 @@ app.use('*', logger());
 app.use(
   '*',
   cors({
-    origin: env.CORS_ORIGIN ? env.CORS_ORIGIN.split(',') : '*',
-    credentials: env.CORS_ORIGIN !== '*',
+    origin: resolveCorsOrigin,
+    credentials: corsCredentials,
   }),
 );
 
