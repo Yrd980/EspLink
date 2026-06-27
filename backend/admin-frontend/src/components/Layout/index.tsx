@@ -42,7 +42,7 @@ export default function AppLayout() {
 
   const meQuery = useQuery({
     queryKey: ['admin', 'me'],
-    queryFn: adminApi.me,
+    queryFn: () => adminApi.me(),
   });
 
   useEffect(() => {

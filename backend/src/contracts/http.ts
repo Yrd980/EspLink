@@ -54,6 +54,18 @@ export const AdminAuthMeResponseSchema = z.object({
 });
 export type AdminAuthMeResponse = z.infer<typeof AdminAuthMeResponseSchema>;
 
+export const AdminAuthTokenRequestSchema = z.object({
+  code: z.string().min(1),
+  redirectUri: z.string().url(),
+  codeVerifier: z.string().min(43).max(128),
+});
+export type AdminAuthTokenRequest = z.infer<typeof AdminAuthTokenRequestSchema>;
+
+export const AdminAuthTokenResponseSchema = z.object({
+  accessToken: z.string().min(1),
+});
+export type AdminAuthTokenResponse = z.infer<typeof AdminAuthTokenResponseSchema>;
+
 export const AdminUserSchema = z.object({
   id: z.string().uuid(),
   displayName: z.string().nullable(),

@@ -1,3 +1,5 @@
+import { adminApi } from '../api';
+
 const DEFAULT_SCOPE = [
   'openid',
   'phone',
@@ -18,12 +20,6 @@ type PkceSession = {
   state: string;
   codeVerifier: string;
   redirectUri: string;
-};
-
-type TokenResponse = {
-  access_token?: unknown;
-  error?: unknown;
-  error_description?: unknown;
 };
 
 export class OidcConfigError extends Error {
@@ -51,7 +47,6 @@ function getConfig() {
 function getOidcEndpoints(issuer: string) {
   return {
     authorizationEndpoint: `${issuer}/auth`,
-    tokenEndpoint: `${issuer}/token`,
   };
 }
 
@@ -124,34 +119,13 @@ export async function completeAuthingLogin(search: string) {
     return null;
   }
 
-  const config = getConfig();
-  const endpoints = getOidcEndpoints(config.issuer);
   const session = readPkceSession(state);
-  const body = new URLSearchParams();
-
-  body.set('grant_type', 'authorization_code');
-  body.set('client_id', config.clientId);
-  body.set('code', code);
-  body.set('redirect_uri', session.redirectUri);
-  body.set('code_verifier', session.codeVerifier);
-
-  const response = await fetch(endpoints.tokenEndpoint, {
-    method: 'POST',
-    headers: {
-      'Accept': 'application/json',
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body,
+  const tokenResponse = await adminApi.exchangeAuthingCode({
+    code,
+    redirectUri: session.redirectUri,
+    codeVerifier: session.codeVerifier,
   });
 
-  const tokenResponse = await response.json() as TokenResponse;
-
-  if (!response.ok || typeof tokenResponse.access_token !== 'string') {
-    const tokenError = typeof tokenResponse.error === 'string' ? tokenResponse.error : 'token_exchange_failed';
-    const description = typeof tokenResponse.error_description === 'string' ? tokenResponse.error_description : response.statusText;
-    throw new Error(`${tokenError}: ${description}`);
-  }
-
   window.history.replaceState({}, document.title, '/login');
-  return tokenResponse.access_token;
+  return tokenResponse.accessToken;
 }

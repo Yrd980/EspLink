@@ -1,6 +1,7 @@
 import { useAuthStore } from '../store';
 import type {
   AdminAuthMeResponse,
+  AdminAuthTokenResponse,
   AdminCase,
   AdminCaseVersion,
   AdminDeviceDetailResponse,
@@ -33,6 +34,8 @@ export type CursorParams = {
   limit?: number;
 };
 
+const REQUEST_TIMEOUT_MS = 15000;
+
 function isApiErrorBody(value: unknown): value is ApiErrorBody {
   if (!value || typeof value !== 'object') {
     return false;
@@ -48,6 +51,7 @@ type RequestConfig = {
   url: string;
   params?: Record<string, string | number | boolean | undefined>;
   data?: unknown;
+  authToken?: string | null;
 };
 
 function buildUrl(path: string, params?: RequestConfig['params']) {
@@ -76,7 +80,7 @@ async function parseResponseBody(response: Response) {
 }
 
 async function request<T>(config: RequestConfig): Promise<T> {
-  const token = useAuthStore.getState().token;
+  const token = config.authToken === undefined ? useAuthStore.getState().token : config.authToken;
   const headers = new Headers();
 
   headers.set('Accept', 'application/json');
@@ -95,19 +99,33 @@ async function request<T>(config: RequestConfig): Promise<T> {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let response: Response;
+
   try {
     response = await fetch(buildUrl(config.url, config.params), {
       method: config.method,
       headers,
       body: config.data === undefined ? undefined : JSON.stringify(config.data),
+      signal: controller.signal,
     });
   } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new ApiClientError({
+        code: 'internal_error',
+        message: 'API request timed out. Check that the backend is running and reachable.',
+        requestId: 'client',
+      });
+    }
+
     throw new ApiClientError({
       code: 'internal_error',
       message: error instanceof Error ? error.message : 'Network request failed',
       requestId: 'client',
     });
+  } finally {
+    window.clearTimeout(timeoutId);
   }
 
   const body = await parseResponseBody(response);
@@ -148,7 +166,14 @@ export function describeApiError(error: unknown) {
 }
 
 export const adminApi = {
-  me: () => request<AdminAuthMeResponse>({ method: 'GET', url: '/auth/me' }),
+  exchangeAuthingCode: (body: { code: string; redirectUri: string; codeVerifier: string }) =>
+    request<AdminAuthTokenResponse>({
+      method: 'POST',
+      url: '/auth/token',
+      data: body,
+      authToken: null,
+    }),
+  me: (authToken?: string) => request<AdminAuthMeResponse>({ method: 'GET', url: '/auth/me', authToken }),
 
   listDevices: (params?: CursorParams) =>
     request<PaginatedResponse<DeviceSummary>>({ method: 'GET', url: '/devices', params }),

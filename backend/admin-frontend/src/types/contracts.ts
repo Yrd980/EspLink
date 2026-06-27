@@ -54,6 +54,10 @@ export type AdminAuthMeResponse = {
   };
 };
 
+export type AdminAuthTokenResponse = {
+  accessToken: string;
+};
+
 export type DeviceSummary = {
   id: string;
   hardwareId: string;

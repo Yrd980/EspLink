@@ -12,6 +12,8 @@ import {
   AdminCaseVersionResponseSchema,
   AdminCaseVersionSchema,
   AdminAuthMeResponseSchema,
+  AdminAuthTokenRequestSchema,
+  AdminAuthTokenResponseSchema,
   AdminDeviceDetailResponseSchema,
   AdminMallRecommendationListQuerySchema,
   AdminMallRecommendationListResponseSchema,
@@ -90,6 +92,8 @@ registry.register('ApiError', ApiErrorSchema);
 registry.register('PageInfo', PageInfoSchema);
 registry.register('AuthMeResponse', AuthMeResponseSchema);
 registry.register('AdminAuthMeResponse', AdminAuthMeResponseSchema);
+registry.register('AdminAuthTokenRequest', AdminAuthTokenRequestSchema);
+registry.register('AdminAuthTokenResponse', AdminAuthTokenResponseSchema);
 registry.register('AdminUser', AdminUserSchema);
 registry.register('AdminUserListQuery', AdminUserListQuerySchema);
 registry.register('AdminUserListResponse', AdminUserListResponseSchema);
@@ -250,6 +254,32 @@ registry.registerPath({
         },
       },
     },
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/admin/auth/token',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: AdminAuthTokenRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Exchanged Authing authorization code for an access token',
+      content: {
+        'application/json': {
+          schema: AdminAuthTokenResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
     401: UnauthorizedResponse,
   },
 });
