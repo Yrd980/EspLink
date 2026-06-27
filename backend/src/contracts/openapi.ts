@@ -805,6 +805,25 @@ registry.registerPath({
 });
 
 registry.registerPath({
+  method: 'get',
+  path: '/api/ota/releases',
+  request: {
+    query: FirmwareReleaseListQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Published firmware release list',
+      content: {
+        'application/json': {
+          schema: FirmwareReleaseListResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+  },
+});
+
+registry.registerPath({
   method: 'post',
   path: '/api/admin/ota/releases',
   request: {

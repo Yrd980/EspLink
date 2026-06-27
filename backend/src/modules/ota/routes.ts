@@ -7,7 +7,6 @@ import {
   UpdateFirmwareReleaseStatusRequestSchema,
 } from '../../contracts/http';
 import { ApiError } from '../../lib/api-error';
-import { emptyPage } from '../../lib/pagination';
 import type { AppVariables } from '../../lib/principals';
 import { jsonValidator } from '../../lib/zod-validator';
 import {
@@ -15,13 +14,27 @@ import {
   getCurrentDeviceOtaTask,
   getFirmwareRelease,
   listFirmwareReleases,
+  listPublishedFirmwareReleases,
   publishFirmwareRelease,
   rollbackFirmwareRelease,
   updateFirmwareReleaseStatus,
 } from './service';
 
 export const otaRoutes = new Hono()
-  .get('/releases', (c) => c.json(emptyPage()))
+  .get(
+    '/releases',
+    zValidator('query', FirmwareReleaseListQuerySchema, (result) => {
+      if (!result.success) {
+        throw new ApiError(400, 'validation_failed', 'Query validation failed', {
+          issues: result.error.issues,
+        });
+      }
+    }),
+    async (c) => {
+      const query = c.req.valid('query');
+      return c.json(await listPublishedFirmwareReleases(query));
+    },
+  )
   .get('/tasks/current', (c) => c.json({ task: null }));
 
 export const adminOtaRoutes = new Hono<{ Variables: AppVariables }>()

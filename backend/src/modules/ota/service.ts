@@ -158,6 +158,46 @@ export async function listFirmwareReleases(input: { cursor?: string; limit?: num
   };
 }
 
+export async function listPublishedFirmwareReleases(input: { cursor?: string; limit?: number }) {
+  const limit = input.limit ?? DEFAULT_LIMIT;
+  const decodedCursor = decodeCursor(input.cursor);
+  const rows = await db
+    .select(selectReleaseFields())
+    .from(schema.firmwareReleases)
+    .where(
+      and(
+        eq(schema.firmwareReleases.lifecycleStatus, 'published'),
+        decodedCursor
+          ? or(
+              lt(schema.firmwareReleases.createdAt, decodedCursor.createdAt),
+              and(
+                eq(schema.firmwareReleases.createdAt, decodedCursor.createdAt),
+                lt(schema.firmwareReleases.id, decodedCursor.id),
+              ),
+            )
+          : undefined,
+      ),
+    )
+    .orderBy(desc(schema.firmwareReleases.createdAt), desc(schema.firmwareReleases.id))
+    .limit(limit + 1);
+
+  const pageRows = rows.slice(0, limit);
+  const nextRow = rows.length > limit ? pageRows.at(-1) : null;
+
+  return {
+    items: pageRows.map(serializeRelease),
+    pageInfo: {
+      nextCursor: nextRow
+        ? encodeCursor({
+            createdAt: nextRow.createdAt.toISOString(),
+            id: nextRow.id,
+          })
+        : null,
+      hasNextPage: rows.length > limit,
+    },
+  };
+}
+
 async function findReleaseById(id: string) {
   const [release] = await db
     .select(selectReleaseFields())
