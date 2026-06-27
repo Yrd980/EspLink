@@ -1,36 +1,54 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Alert, Button, Card, Form, Input, Space, Typography } from 'antd';
+import { Alert, Button, Card, Space, Typography } from 'antd';
 import { RobotOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { adminApi, describeApiError } from '../../api';
+import { completeAuthingLogin, startAuthingLogin } from '../../auth/oidc';
 import { useAuthStore } from '../../store';
 
-type LoginForm = {
-  token: string;
-};
+let authingCallbackStarted = false;
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { token, setToken, setSession } = useAuthStore();
-  const [form] = Form.useForm<LoginForm>();
+  const { token, setToken, setSession, logout } = useAuthStore();
+  const handledCallbackRef = useRef(authingCallbackStarted);
+  const [startLoginError, setStartLoginError] = useState<unknown>(null);
 
-  const verifyToken = useMutation({
-    mutationFn: async ({ token: accessToken }: LoginForm) => {
-      setToken(accessToken.trim());
-      return adminApi.me();
+  const completeLogin = useMutation({
+    mutationFn: async () => {
+      const accessToken = await completeAuthingLogin(window.location.search);
+      if (!accessToken) {
+        return null;
+      }
+      setToken(accessToken);
+      const me = await adminApi.me();
+      return { accessToken, me };
     },
-    onSuccess: (data, variables) => {
-      setSession(variables.token.trim(), data.admin);
+    onSuccess: (result) => {
+      if (!result) {
+        return;
+      }
+      setSession(result.accessToken, result.me.admin);
       navigate('/dashboard', { replace: true });
     },
   });
 
   useEffect(() => {
-    if (token) {
+    const isCallback = window.location.search.includes('code=') || window.location.search.includes('error=');
+
+    if (isCallback && !handledCallbackRef.current) {
+      handledCallbackRef.current = true;
+      authingCallbackStarted = true;
+      logout();
+      completeLogin.mutate();
+      return;
+    }
+
+    if (token && !isCallback && !completeLogin.isPending) {
       navigate('/dashboard', { replace: true });
     }
-  }, [token, navigate]);
+  }, [completeLogin, logout, navigate, token]);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f2f5' }}>
@@ -44,20 +62,33 @@ export default function LoginPage() {
           <Alert
             type="info"
             showIcon
-            message="Development auth"
-            description="Paste an Authing access token. Username/password login and legacy admin JWT are not supported."
+            message="Authing sign-in"
+            description="Use the Authing login page and choose account/password there. Legacy local username/password login is not supported."
           />
-          {verifyToken.error ? (
-            <Alert type="error" showIcon message="Token verification failed" description={describeApiError(verifyToken.error)} />
+          {completeLogin.error || startLoginError ? (
+            <Alert
+              type="error"
+              showIcon
+              message="Authing login failed"
+              description={describeApiError(completeLogin.error ?? startLoginError)}
+            />
           ) : null}
-          <Form form={form} onFinish={(values) => verifyToken.mutate(values)} layout="vertical" size="large">
-            <Form.Item name="token" rules={[{ required: true, message: 'Paste an Authing access token' }]}>
-              <Input.TextArea placeholder="Authing access token" autoSize={{ minRows: 4, maxRows: 8 }} />
-            </Form.Item>
-            <Form.Item style={{ marginBottom: 0 }}>
-              <Button type="primary" htmlType="submit" block loading={verifyToken.isPending}>Verify token</Button>
-            </Form.Item>
-          </Form>
+          <Button
+            type="primary"
+            block
+            size="large"
+            loading={completeLogin.isPending}
+            onClick={() => {
+              try {
+                setStartLoginError(null);
+                startAuthingLogin();
+              } catch (error) {
+                setStartLoginError(error);
+              }
+            }}
+          >
+            Sign in with Authing
+          </Button>
         </Space>
       </Card>
     </div>

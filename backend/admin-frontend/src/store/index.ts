@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AdminAuthMeResponse } from '../types/contracts';
+import { extractAuthingAccessToken, isHeaderSafeToken } from '../utils/auth-token';
 
 type AdminPrincipal = AdminAuthMeResponse['admin'];
 
@@ -18,9 +19,15 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       token: null,
       admin: null,
-      setToken: (token) => set({ token }),
+      setToken: (token) => {
+        const accessToken = extractAuthingAccessToken(token);
+        set({ token: accessToken && isHeaderSafeToken(accessToken) ? accessToken : null });
+      },
       setAdmin: (admin) => set({ admin }),
-      setSession: (token, admin) => set({ token, admin }),
+      setSession: (token, admin) => {
+        const accessToken = extractAuthingAccessToken(token);
+        set({ token: accessToken && isHeaderSafeToken(accessToken) ? accessToken : null, admin });
+      },
       logout: () => set({ token: null, admin: null }),
     }),
     {

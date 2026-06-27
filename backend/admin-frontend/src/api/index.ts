@@ -14,6 +14,7 @@ import type {
   FirmwareRelease,
   PaginatedResponse,
 } from '../types/contracts';
+import { isHeaderSafeToken } from '../utils/auth-token';
 
 export class ApiClientError extends Error {
   readonly body: ApiErrorBody;
@@ -83,6 +84,14 @@ async function request<T>(config: RequestConfig): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
   if (token) {
+    if (!isHeaderSafeToken(token)) {
+      useAuthStore.getState().logout();
+      throw new ApiClientError({
+        code: 'unauthorized',
+        message: 'Stored Authing access token is invalid. Sign in again.',
+        requestId: 'client',
+      });
+    }
     headers.set('Authorization', `Bearer ${token}`);
   }
 
