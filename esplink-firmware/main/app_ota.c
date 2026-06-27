@@ -73,12 +73,24 @@ static const char *default_result_url(void)
     static char url[256];
     const char *check_url = CONFIG_ESPLINK_BOOT_REGISTER_URL;
     const char *check_suffix = "/api/ota/check";
+    const char *registration_suffix = "/api/device/registrations";
     const char *result_suffix = "/api/ota/result";
     size_t check_len = strlen(check_url);
     size_t suffix_len = strlen(check_suffix);
 
     if (check_len >= suffix_len &&
         strcmp(check_url + check_len - suffix_len, check_suffix) == 0) {
+        size_t prefix_len = check_len - suffix_len;
+        if (prefix_len + strlen(result_suffix) < sizeof(url)) {
+            memcpy(url, check_url, prefix_len);
+            strcpy(url + prefix_len, result_suffix);
+            return url;
+        }
+    }
+
+    suffix_len = strlen(registration_suffix);
+    if (check_len >= suffix_len &&
+        strcmp(check_url + check_len - suffix_len, registration_suffix) == 0) {
         size_t prefix_len = check_len - suffix_len;
         if (prefix_len + strlen(result_suffix) < sizeof(url)) {
             memcpy(url, check_url, prefix_len);

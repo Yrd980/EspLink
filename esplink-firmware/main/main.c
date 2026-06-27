@@ -46,6 +46,11 @@ typedef enum {
 static volatile device_state_t s_state            = STATE_STARTING;
 static volatile bool           s_act_started       = false;
 static volatile bool           s_prov_waiting_wifi = false;
+static char                    s_provisioning_session_id[37];
+
+static void on_prov_done(const char *ssid,
+                         const char *password,
+                         const char *provisioning_session_id);
 
 static void set_state(device_state_t next)
 {
@@ -300,12 +305,28 @@ static void boot_register_task(void *arg)
     }
 #endif
 
-    char body[384];
+    if (s_provisioning_session_id[0] == '\0') {
+        if (app_nvs_has_token()) {
+            ESP_LOGI(TAG, "device credential already exists, skipping provisioning registration");
+            set_state(STATE_ONLINE);
+            start_product_app();
+        } else {
+            ESP_LOGE(TAG, "boot register missing provisioning session id");
+            set_state(STATE_PROVISIONING);
+            app_blufi_start(on_prov_done);
+        }
+        vTaskDelete(NULL);
+        return;
+    }
+
+    char body[512];
     snprintf(body, sizeof(body),
-             "{\"mac\":\"%s\",\"sn\":\"%s\","
-             "\"board_type\":\"%s\",\"firmware_version\":\"%s\"}",
-             app_device_get_mac_str(), app_device_get_sn(),
-             BOARD_TYPE, BOARD_FIRMWARE_VERSION);
+             "{\"hardwareId\":\"%s\",\"provisioningSessionId\":\"%s\","
+             "\"boardType\":\"%s\",\"firmwareVersion\":\"%s\","
+             "\"displayName\":\"%s\"}",
+             app_device_get_sn(), s_provisioning_session_id,
+             BOARD_TYPE, BOARD_FIRMWARE_VERSION,
+             app_device_get_ble_name());
 
     app_boot_signature_t signature;
     char nonce[32] = {0};
@@ -351,7 +372,7 @@ static void boot_register_task(void *arg)
     int status    = esp_http_client_get_status_code(client);
     esp_http_client_cleanup(client);
 
-    if (err != ESP_OK || status != 200) {
+    if (err != ESP_OK || status < 200 || status >= 300) {
         ESP_LOGE(TAG, "boot register failed: %s status=%d",
                  esp_err_to_name(err), status);
         set_state(STATE_FATAL_ERROR);
@@ -395,14 +416,15 @@ static void boot_register_task(void *arg)
         }
     }
 
-    // 2. 存储 token 和 websocket_url
-    const char *token  = cJSON_GetStringValue(
-                             cJSON_GetObjectItem(root, "token"));
+    // 2. 存储 Device Credential。WebSocket URL 只在后端提供时保存。
+    cJSON *credential_obj = cJSON_GetObjectItem(root, "credential");
+    const char *token = cJSON_GetStringValue(
+                            cJSON_GetObjectItem(credential_obj, "token"));
     const char *ws_url = cJSON_GetStringValue(
                              cJSON_GetObjectItem(root, "websocket_url"));
 
-    if (!token || !ws_url) {
-        ESP_LOGE(TAG, "boot register: missing token or websocket_url");
+    if (!token) {
+        ESP_LOGE(TAG, "boot register: missing device credential token");
         cJSON_Delete(root);
         set_state(STATE_FATAL_ERROR);
         vTaskDelete(NULL);
@@ -410,22 +432,35 @@ static void boot_register_task(void *arg)
     }
 
     app_nvs_set_token(token);
-    app_nvs_set_ws_url(ws_url);
+    if (ws_url) {
+        app_nvs_set_ws_url(ws_url);
+    }
     ESP_LOGI(TAG, "boot register ok, is_bound=%d",
-             cJSON_IsTrue(cJSON_GetObjectItem(root, "is_bound")));
+             cJSON_IsTrue(cJSON_GetObjectItem(cJSON_GetObjectItem(root, "device"),
+                                              "isBound")));
     cJSON_Delete(root);
 
     set_state(STATE_ONLINE);
-    connect_to_server();
+    if (ws_url) {
+        connect_to_server();
+    } else {
+        ESP_LOGI(TAG, "no websocket_url in registration response, staying in device API mode");
+    }
     start_product_app();
     vTaskDelete(NULL);
 }
 
 // ---------- 配网 / WiFi / 按键回调 ----------
 
-static void on_prov_done(const char *ssid, const char *password)
+static void on_prov_done(const char *ssid,
+                         const char *password,
+                         const char *provisioning_session_id)
 {
     ESP_LOGI(TAG, "prov done, ssid=%s", ssid);
+    snprintf(s_provisioning_session_id,
+             sizeof(s_provisioning_session_id),
+             "%s",
+             provisioning_session_id);
     app_nvs_set_wifi(ssid, password);
     s_prov_waiting_wifi = true;
     set_state(STATE_WIFI_CONNECTING);

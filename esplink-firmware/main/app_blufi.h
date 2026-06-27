@@ -3,7 +3,9 @@
 #include <stdbool.h>
 
 // 配网完成回调：ssid/password 是设备收到的 WiFi 凭证
-typedef void (*blufi_prov_done_cb_t)(const char *ssid, const char *password);
+typedef void (*blufi_prov_done_cb_t)(const char *ssid,
+                                     const char *password,
+                                     const char *provisioning_session_id);
 
 // 启动 BLE 配网广播（10 分钟超时后自动停止）
 esp_err_t app_blufi_start(blufi_prov_done_cb_t on_done);

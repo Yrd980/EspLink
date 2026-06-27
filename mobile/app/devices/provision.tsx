@@ -5,6 +5,11 @@ import { ActionButton } from '@/components/ActionButton';
 import { DataState, ErrorState } from '@/components/DataState';
 import { Screen } from '@/components/Screen';
 import { api } from '@/services/api';
+import {
+  scanProvisioningDevices,
+  sendWifiProvisioningPayload,
+  type ProvisioningDevice,
+} from '@/services/blufi';
 import type { CreateProvisioningSessionResponse } from '@/services/contracts';
 import { useRequireSession } from '@/features/auth/useRequireSession';
 
@@ -13,6 +18,9 @@ export default function ProvisionScreen() {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<CreateProvisioningSessionResponse | null>(null);
   const [sessionIdInput, setSessionIdInput] = useState('');
+  const [ssid, setSsid] = useState('');
+  const [password, setPassword] = useState('');
+  const [selectedDevice, setSelectedDevice] = useState<ProvisioningDevice | null>(null);
 
   const createSession = useMutation({
     mutationFn: () => api.createProvisioningSession(accessToken!),
@@ -27,6 +35,23 @@ export default function ProvisionScreen() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['devices'] });
     },
+  });
+
+  const scanDevices = useMutation({
+    mutationFn: scanProvisioningDevices,
+    onSuccess: (devices) => {
+      setSelectedDevice(devices[0] ?? null);
+    },
+  });
+
+  const sendProvisioningPayload = useMutation({
+    mutationFn: () =>
+      sendWifiProvisioningPayload({
+        deviceId: selectedDevice!.id,
+        ssid,
+        password,
+        provisioningSessionId: sessionIdInput.trim(),
+      }),
   });
 
   if (!accessToken) {
@@ -65,6 +90,80 @@ export default function ProvisionScreen() {
           </View>
         ) : null}
         {createSession.isError ? <ErrorState error={createSession.error} /> : null}
+      </View>
+
+      <View
+        style={{
+          borderRadius: 8,
+          borderWidth: 1,
+          borderColor: '#D8DEE8',
+          backgroundColor: '#FFFFFF',
+          padding: 16,
+          gap: 12,
+        }}
+      >
+        <Text style={{ fontSize: 17, fontWeight: '700', color: '#17202A' }}>BLE provisioning</Text>
+        <ActionButton
+          label="Scan Device-*"
+          loading={scanDevices.isPending}
+          onPress={() => scanDevices.mutate()}
+        />
+        {scanDevices.data?.length ? (
+          <View style={{ gap: 8 }}>
+            {scanDevices.data.map((device) => (
+              <ActionButton
+                key={device.id}
+                label={`${device.name}${device.rssi ? ` (${device.rssi})` : ''}`}
+                onPress={() => setSelectedDevice(device)}
+                style={{
+                  backgroundColor: selectedDevice?.id === device.id ? '#0F172A' : '#4B5D73',
+                }}
+              />
+            ))}
+          </View>
+        ) : null}
+        {selectedDevice ? (
+          <Text style={{ color: '#65748B' }}>Selected {selectedDevice.name}</Text>
+        ) : null}
+        <TextInput
+          value={ssid}
+          onChangeText={setSsid}
+          autoCapitalize="none"
+          placeholder="WiFi SSID"
+          style={{
+            minHeight: 44,
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: '#D8DEE8',
+            backgroundColor: '#FFFFFF',
+            paddingHorizontal: 12,
+          }}
+        />
+        <TextInput
+          value={password}
+          onChangeText={setPassword}
+          autoCapitalize="none"
+          secureTextEntry
+          placeholder="WiFi password"
+          style={{
+            minHeight: 44,
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: '#D8DEE8',
+            backgroundColor: '#FFFFFF',
+            paddingHorizontal: 12,
+          }}
+        />
+        <ActionButton
+          label="Send provisioning payload"
+          disabled={!selectedDevice || !ssid.trim() || !sessionIdInput.trim()}
+          loading={sendProvisioningPayload.isPending}
+          onPress={() => sendProvisioningPayload.mutate()}
+        />
+        {scanDevices.isError ? <ErrorState error={scanDevices.error} /> : null}
+        {sendProvisioningPayload.isError ? (
+          <ErrorState error={sendProvisioningPayload.error} />
+        ) : null}
       </View>
 
       <View

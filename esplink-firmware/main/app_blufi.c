@@ -15,13 +15,16 @@
 
 #define TAG             "app_blufi"
 #define PROV_TIMEOUT_MS (10 * 60 * 1000)
+#define PROV_SESSION_ID_LEN 37
 
 static blufi_prov_done_cb_t s_on_done;
 static TimerHandle_t        s_timeout_timer;
 static char                 s_ssid[64];
 static char                 s_password[64];
+static char                 s_provisioning_session_id[PROV_SESSION_ID_LEN];
 static bool                 s_got_ssid;
 static bool                 s_got_pass;
+static bool                 s_got_provisioning_session;
 
 // ---------- NimBLE host task ----------
 
@@ -89,11 +92,28 @@ static void blufi_event_cb(esp_blufi_cb_event_t event, esp_blufi_cb_param_t *par
         }
         break;
 
+    case ESP_BLUFI_EVENT_RECV_CUSTOM_DATA:
+        if (param->custom_data.data_len > 0 &&
+            param->custom_data.data_len < sizeof(s_provisioning_session_id)) {
+            memcpy(s_provisioning_session_id, param->custom_data.data,
+                   param->custom_data.data_len);
+            s_provisioning_session_id[param->custom_data.data_len] = '\0';
+            s_got_provisioning_session = true;
+            ESP_LOGI(TAG, "got provisioning session id");
+        }
+        break;
+
     case ESP_BLUFI_EVENT_REQ_CONNECT_TO_AP:
-        if (s_got_ssid && s_got_pass) {
+        if (s_got_ssid && s_got_pass && s_got_provisioning_session) {
             if (s_timeout_timer) xTimerStop(s_timeout_timer, 0);
-            if (s_on_done) s_on_done(s_ssid, s_password);
+            if (s_on_done) {
+                s_on_done(s_ssid, s_password, s_provisioning_session_id);
+            }
             // 不在这里发 conn report，等 WiFi 实际连上/失败后再通知手机
+        } else {
+            ESP_LOGW(TAG,
+                     "connect requested before required provisioning payloads: ssid=%d pass=%d session=%d",
+                     s_got_ssid, s_got_pass, s_got_provisioning_session);
         }
         break;
 
@@ -113,8 +133,10 @@ esp_err_t app_blufi_start(blufi_prov_done_cb_t on_done)
     s_on_done  = on_done;
     s_got_ssid = false;
     s_got_pass = false;
+    s_got_provisioning_session = false;
     memset(s_ssid,     0, sizeof(s_ssid));
     memset(s_password, 0, sizeof(s_password));
+    memset(s_provisioning_session_id, 0, sizeof(s_provisioning_session_id));
 
     nimble_port_init();
 
