@@ -43,6 +43,7 @@ import {
   CreateCaseRequestSchema,
   CreateCaseVersionRequestSchema,
   CreateFirmwareReleaseRequestSchema,
+  CreateLocalMediaAssetRequestSchema,
   CreateMallRecommendationRequestSchema,
   CreateMediaAssetRequestSchema,
   DeviceCaseDeploymentStatusRequestSchema,
@@ -106,6 +107,7 @@ registry.register('AdminMediaAsset', AdminMediaAssetSchema);
 registry.register('AdminMediaAssetListQuery', AdminMediaAssetListQuerySchema);
 registry.register('AdminMediaAssetListResponse', AdminMediaAssetListResponseSchema);
 registry.register('CreateMediaAssetRequest', CreateMediaAssetRequestSchema);
+registry.register('CreateLocalMediaAssetRequest', CreateLocalMediaAssetRequestSchema);
 registry.register('AdminMediaAssetResponse', AdminMediaAssetResponseSchema);
 registry.register('AdminCase', AdminCaseSchema);
 registry.register('AdminCaseVersion', AdminCaseVersionSchema);
@@ -733,6 +735,32 @@ registry.registerPath({
   responses: {
     201: {
       description: 'Created media asset metadata',
+      content: {
+        'application/json': {
+          schema: AdminMediaAssetResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/admin/media-assets/local',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: CreateLocalMediaAssetRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    201: {
+      description: 'Created media asset metadata with backend-generated URL',
       content: {
         'application/json': {
           schema: AdminMediaAssetResponseSchema,

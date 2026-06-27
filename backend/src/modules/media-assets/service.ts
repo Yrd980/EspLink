@@ -1,11 +1,14 @@
 import { and, desc, eq, lt, or } from 'drizzle-orm';
 import type {
   AdminMediaAsset,
+  CreateLocalMediaAssetRequest,
   CreateMediaAssetRequest,
 } from '../../contracts/http';
 import { db, schema } from '../../db';
+import { env } from '../../env';
 import { ApiError } from '../../lib/api-error';
 import type { AdminPrincipal } from '../../lib/principals';
+import { LocalArtifactStorage } from '../artifact-storage/storage';
 
 const DEFAULT_LIMIT = 20;
 
@@ -170,4 +173,24 @@ export async function createAdminMediaAsset(input: {
   return {
     asset,
   };
+}
+
+export async function createLocalAdminMediaAsset(input: {
+  body: CreateLocalMediaAssetRequest;
+  principal: AdminPrincipal;
+  requestId?: string;
+}) {
+  const storage = new LocalArtifactStorage(env.PUBLIC_BASE_URL ?? `http://127.0.0.1:${env.PORT}`);
+
+  return createAdminMediaAsset({
+    body: {
+      storageKey: input.body.storageKey,
+      url: await storage.createDownloadUrl(input.body.storageKey),
+      contentType: input.body.contentType,
+      sizeBytes: input.body.sizeBytes,
+      checksumSha256: input.body.checksumSha256,
+    },
+    principal: input.principal,
+    requestId: input.requestId,
+  });
 }

@@ -500,6 +500,16 @@ export const CreateMediaAssetRequestSchema = z.object({
 });
 export type CreateMediaAssetRequest = z.infer<typeof CreateMediaAssetRequestSchema>;
 
+export const CreateLocalMediaAssetRequestSchema = z.object({
+  storageKey: z.string().min(1),
+  contentType: z.string().min(1).max(128),
+  sizeBytes: z.number().int().nonnegative().nullable().optional(),
+  checksumSha256: z.string().min(1).max(128).nullable().optional(),
+});
+export type CreateLocalMediaAssetRequest = z.infer<
+  typeof CreateLocalMediaAssetRequestSchema
+>;
+
 export const AdminMediaAssetResponseSchema = z.object({
   asset: AdminMediaAssetSchema,
 });
@@ -698,6 +708,14 @@ export type AuditLog = z.infer<typeof AuditLogSchema>;
 export const AuditLogListQuerySchema = z.object({
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
+  actorUserId: z.string().uuid().optional(),
+  authingSubject: z.string().min(1).max(255).optional(),
+  permission: z.string().min(1).max(64).optional(),
+  action: z.string().min(1).max(128).optional(),
+  targetType: z.string().min(1).max(64).optional(),
+  targetId: z.string().min(1).max(128).optional(),
+  createdFrom: z.string().datetime().optional(),
+  createdTo: z.string().datetime().optional(),
 });
 export type AuditLogListQuery = z.infer<typeof AuditLogListQuerySchema>;
 

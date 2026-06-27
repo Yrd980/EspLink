@@ -1,5 +1,5 @@
-import { and, desc, eq, lt, or } from 'drizzle-orm';
-import type { AuditLog } from '../../contracts/http';
+import { and, desc, eq, gte, lt, lte, or } from 'drizzle-orm';
+import type { AuditLog, AuditLogListQuery } from '../../contracts/http';
 import { db, schema } from '../../db';
 import { ApiError } from '../../lib/api-error';
 
@@ -71,9 +71,29 @@ function serializeAuditLog(row: AuditLogRow): AuditLog {
   };
 }
 
-export async function listAuditLogs(input: { cursor?: string; limit?: number }) {
+export async function listAuditLogs(input: AuditLogListQuery) {
   const limit = input.limit ?? DEFAULT_LIMIT;
   const decodedCursor = decodeCursor(input.cursor);
+  const filters = [
+    input.actorUserId ? eq(schema.auditLogs.actorUserId, input.actorUserId) : undefined,
+    input.authingSubject ? eq(schema.auditLogs.authingSubject, input.authingSubject) : undefined,
+    input.permission ? eq(schema.auditLogs.permission, input.permission) : undefined,
+    input.action ? eq(schema.auditLogs.action, input.action) : undefined,
+    input.targetType ? eq(schema.auditLogs.targetType, input.targetType) : undefined,
+    input.targetId ? eq(schema.auditLogs.targetId, input.targetId) : undefined,
+    input.createdFrom ? gte(schema.auditLogs.createdAt, new Date(input.createdFrom)) : undefined,
+    input.createdTo ? lte(schema.auditLogs.createdAt, new Date(input.createdTo)) : undefined,
+    decodedCursor
+      ? or(
+          lt(schema.auditLogs.createdAt, decodedCursor.createdAt),
+          and(
+            eq(schema.auditLogs.createdAt, decodedCursor.createdAt),
+            lt(schema.auditLogs.id, decodedCursor.id),
+          ),
+        )
+      : undefined,
+  ];
+
   const rows = await db
     .select({
       id: schema.auditLogs.id,
@@ -89,17 +109,7 @@ export async function listAuditLogs(input: { cursor?: string; limit?: number }) 
       createdAt: schema.auditLogs.createdAt,
     })
     .from(schema.auditLogs)
-    .where(
-      decodedCursor
-        ? or(
-            lt(schema.auditLogs.createdAt, decodedCursor.createdAt),
-            and(
-              eq(schema.auditLogs.createdAt, decodedCursor.createdAt),
-              lt(schema.auditLogs.id, decodedCursor.id),
-            ),
-          )
-        : undefined,
-    )
+    .where(and(...filters))
     .orderBy(desc(schema.auditLogs.createdAt), desc(schema.auditLogs.id))
     .limit(limit + 1);
 
