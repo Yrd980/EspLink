@@ -54,6 +54,28 @@ export const AdminAuthMeResponseSchema = z.object({
 });
 export type AdminAuthMeResponse = z.infer<typeof AdminAuthMeResponseSchema>;
 
+export const AdminUserSchema = z.object({
+  id: z.string().uuid(),
+  displayName: z.string().nullable(),
+  avatarUrl: z.string().url().nullable(),
+  authingSubject: z.string().nullable(),
+  externalIdentityId: z.string().uuid().nullable(),
+  deviceCount: z.number().int().nonnegative(),
+  lastDeviceSeenAt: z.string().datetime().nullable(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+export type AdminUser = z.infer<typeof AdminUserSchema>;
+
+export const AdminUserListQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type AdminUserListQuery = z.infer<typeof AdminUserListQuerySchema>;
+
+export const AdminUserListResponseSchema = createPaginatedResponseSchema(AdminUserSchema);
+export type AdminUserListResponse = z.infer<typeof AdminUserListResponseSchema>;
+
 export const DeviceSummarySchema = z.object({
   id: z.string().uuid(),
   hardwareId: z.string(),

@@ -20,6 +20,9 @@ import {
   AdminMediaAssetListResponseSchema,
   AdminMediaAssetResponseSchema,
   AdminMediaAssetSchema,
+  AdminUserListQuerySchema,
+  AdminUserListResponseSchema,
+  AdminUserSchema,
   ApiErrorSchema,
   AuditLogListQuerySchema,
   AuditLogListResponseSchema,
@@ -83,6 +86,9 @@ registry.register('ApiError', ApiErrorSchema);
 registry.register('PageInfo', PageInfoSchema);
 registry.register('AuthMeResponse', AuthMeResponseSchema);
 registry.register('AdminAuthMeResponse', AdminAuthMeResponseSchema);
+registry.register('AdminUser', AdminUserSchema);
+registry.register('AdminUserListQuery', AdminUserListQuerySchema);
+registry.register('AdminUserListResponse', AdminUserListResponseSchema);
 registry.register('PublicMallRecommendation', PublicMallRecommendationSchema);
 registry.register('PublicMallRecommendationListQuery', PublicMallRecommendationListQuerySchema);
 registry.register('PublicMallRecommendationListResponse', PublicMallRecommendationListResponseSchema);
@@ -439,7 +445,6 @@ registry.registerPath({
 
 for (const path of [
   '/api/users',
-  '/api/admin/users',
 ]) {
   registry.registerPath({
     method: 'get',
@@ -450,6 +455,26 @@ for (const path of [
     },
   });
 }
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/admin/users',
+  request: {
+    query: AdminUserListQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Admin user list with Authing identity projection',
+      content: {
+        'application/json': {
+          schema: AdminUserListResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
 
 registry.registerPath({
   method: 'get',
