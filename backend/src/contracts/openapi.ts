@@ -68,8 +68,10 @@ import {
   PublicMallRecommendationSchema,
   RegisterDeviceRequestSchema,
   RegisterDeviceResponseSchema,
+  RollbackFirmwareReleaseRequestSchema,
   UpdateCaseImagesRequestSchema,
   UpdateCaseRequestSchema,
+  UpdateFirmwareReleaseStatusRequestSchema,
   UpdateMallRecommendationRequestSchema,
 } from './http';
 import {
@@ -122,6 +124,8 @@ registry.register('FirmwareRelease', FirmwareReleaseSchema);
 registry.register('FirmwareReleaseListQuery', FirmwareReleaseListQuerySchema);
 registry.register('FirmwareReleaseListResponse', FirmwareReleaseListResponseSchema);
 registry.register('CreateFirmwareReleaseRequest', CreateFirmwareReleaseRequestSchema);
+registry.register('UpdateFirmwareReleaseStatusRequest', UpdateFirmwareReleaseStatusRequestSchema);
+registry.register('RollbackFirmwareReleaseRequest', RollbackFirmwareReleaseRequestSchema);
 registry.register('FirmwareReleaseResponse', FirmwareReleaseResponseSchema);
 registry.register('DeviceOtaTaskResponse', DeviceOtaTaskResponseSchema);
 registry.register('DeviceListResponse', DeviceListResponseSchema);
@@ -847,6 +851,99 @@ registry.registerPath({
         },
       },
     },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/admin/ota/releases/{id}',
+  responses: {
+    200: {
+      description: 'Admin firmware release detail',
+      content: {
+        'application/json': {
+          schema: FirmwareReleaseResponseSchema,
+        },
+      },
+    },
+    401: UnauthorizedResponse,
+    404: {
+      description: 'Firmware release not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/admin/ota/releases/{id}/status',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: UpdateFirmwareReleaseStatusRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Disabled or archived firmware release',
+      content: {
+        'application/json': {
+          schema: FirmwareReleaseResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+    404: {
+      description: 'Firmware release not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/admin/ota/releases/rollback',
+  request: {
+    body: {
+      content: {
+        'application/json': {
+          schema: RollbackFirmwareReleaseRequestSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'Rolled active firmware channel back to a published release',
+      content: {
+        'application/json': {
+          schema: FirmwareReleaseResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+    404: {
+      description: 'Target firmware release not found',
+      content: {
+        'application/json': {
+          schema: ApiErrorSchema,
+        },
+      },
+    },
+    409: ConflictResponse,
   },
 });
 

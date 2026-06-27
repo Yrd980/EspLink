@@ -3,6 +3,8 @@ import { zValidator } from '@hono/zod-validator';
 import {
   CreateFirmwareReleaseRequestSchema,
   FirmwareReleaseListQuerySchema,
+  RollbackFirmwareReleaseRequestSchema,
+  UpdateFirmwareReleaseStatusRequestSchema,
 } from '../../contracts/http';
 import { ApiError } from '../../lib/api-error';
 import { emptyPage } from '../../lib/pagination';
@@ -11,8 +13,11 @@ import { jsonValidator } from '../../lib/zod-validator';
 import {
   createFirmwareRelease,
   getCurrentDeviceOtaTask,
+  getFirmwareRelease,
   listFirmwareReleases,
   publishFirmwareRelease,
+  rollbackFirmwareRelease,
+  updateFirmwareReleaseStatus,
 } from './service';
 
 export const otaRoutes = new Hono()
@@ -47,12 +52,40 @@ export const adminOtaRoutes = new Hono<{ Variables: AppVariables }>()
       201,
     );
   })
+  .post('/releases/rollback', jsonValidator(RollbackFirmwareReleaseRequestSchema), async (c) => {
+    const principal = c.get('adminPrincipal')!;
+    const body = c.req.valid('json');
+
+    return c.json(
+      await rollbackFirmwareRelease({
+        body,
+        principal,
+        requestId: c.get('requestId'),
+      }),
+    );
+  })
   .post('/releases/:id/publish', async (c) => {
     const principal = c.get('adminPrincipal')!;
 
     return c.json(
       await publishFirmwareRelease({
         id: c.req.param('id'),
+        principal,
+        requestId: c.get('requestId'),
+      }),
+    );
+  })
+  .get('/releases/:id', async (c) => {
+    return c.json(await getFirmwareRelease(c.req.param('id')));
+  })
+  .patch('/releases/:id/status', jsonValidator(UpdateFirmwareReleaseStatusRequestSchema), async (c) => {
+    const principal = c.get('adminPrincipal')!;
+    const body = c.req.valid('json');
+
+    return c.json(
+      await updateFirmwareReleaseStatus({
+        id: c.req.param('id'),
+        body,
         principal,
         requestId: c.get('requestId'),
       }),

@@ -643,6 +643,20 @@ export type CreateFirmwareReleaseRequest = z.infer<
   typeof CreateFirmwareReleaseRequestSchema
 >;
 
+export const UpdateFirmwareReleaseStatusRequestSchema = z.object({
+  lifecycleStatus: z.enum(['disabled', 'archived']),
+});
+export type UpdateFirmwareReleaseStatusRequest = z.infer<
+  typeof UpdateFirmwareReleaseStatusRequestSchema
+>;
+
+export const RollbackFirmwareReleaseRequestSchema = z.object({
+  targetReleaseId: z.string().uuid(),
+});
+export type RollbackFirmwareReleaseRequest = z.infer<
+  typeof RollbackFirmwareReleaseRequestSchema
+>;
+
 export const FirmwareReleaseResponseSchema = z.object({
   release: FirmwareReleaseSchema,
 });

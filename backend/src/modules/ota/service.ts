@@ -2,6 +2,8 @@ import { and, desc, eq, lt, or } from 'drizzle-orm';
 import type {
   CreateFirmwareReleaseRequest,
   FirmwareRelease,
+  RollbackFirmwareReleaseRequest,
+  UpdateFirmwareReleaseStatusRequest,
 } from '../../contracts/http';
 import { db, schema } from '../../db';
 import { env } from '../../env';
@@ -156,6 +158,28 @@ export async function listFirmwareReleases(input: { cursor?: string; limit?: num
   };
 }
 
+async function findReleaseById(id: string) {
+  const [release] = await db
+    .select(selectReleaseFields())
+    .from(schema.firmwareReleases)
+    .where(eq(schema.firmwareReleases.id, id))
+    .limit(1);
+
+  return release ?? null;
+}
+
+export async function getFirmwareRelease(id: string) {
+  const release = await findReleaseById(id);
+
+  if (!release) {
+    throw new ApiError(404, 'not_found', 'Firmware release was not found');
+  }
+
+  return {
+    release: serializeRelease(release),
+  };
+}
+
 export async function createFirmwareRelease(input: {
   body: CreateFirmwareReleaseRequest;
   principal: AdminPrincipal;
@@ -198,14 +222,14 @@ export async function publishFirmwareRelease(input: {
   principal: AdminPrincipal;
   requestId?: string;
 }) {
-  const [before] = await db
-    .select(selectReleaseFields())
-    .from(schema.firmwareReleases)
-    .where(eq(schema.firmwareReleases.id, input.id))
-    .limit(1);
+  const before = await findReleaseById(input.id);
 
   if (!before) {
     throw new ApiError(404, 'not_found', 'Firmware release was not found');
+  }
+
+  if (before.lifecycleStatus === 'archived') {
+    throw new ApiError(409, 'conflict', 'Archived firmware releases cannot be published');
   }
 
   const now = new Date();
@@ -251,6 +275,117 @@ export async function publishFirmwareRelease(input: {
 
   return {
     release: serializeRelease(release),
+  };
+}
+
+export async function updateFirmwareReleaseStatus(input: {
+  id: string;
+  body: UpdateFirmwareReleaseStatusRequest;
+  principal: AdminPrincipal;
+  requestId?: string;
+}) {
+  const before = await findReleaseById(input.id);
+
+  if (!before) {
+    throw new ApiError(404, 'not_found', 'Firmware release was not found');
+  }
+
+  const now = new Date();
+  const release = await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(schema.firmwareReleases)
+      .set({
+        lifecycleStatus: input.body.lifecycleStatus,
+        updatedAt: now,
+      })
+      .where(eq(schema.firmwareReleases.id, input.id))
+      .returning(selectReleaseFields());
+
+    await tx
+      .delete(schema.activeFirmwareChannels)
+      .where(eq(schema.activeFirmwareChannels.firmwareReleaseId, input.id));
+
+    return updated;
+  });
+
+  await writeAuditLog({
+    principal: input.principal,
+    action: `firmware_release.${input.body.lifecycleStatus}`,
+    targetId: release.id,
+    before,
+    after: release,
+    requestId: input.requestId,
+  });
+
+  return {
+    release: serializeRelease(release),
+  };
+}
+
+export async function rollbackFirmwareRelease(input: {
+  body: RollbackFirmwareReleaseRequest;
+  principal: AdminPrincipal;
+  requestId?: string;
+}) {
+  const target = await findReleaseById(input.body.targetReleaseId);
+
+  if (!target) {
+    throw new ApiError(404, 'not_found', 'Target firmware release was not found');
+  }
+
+  if (target.lifecycleStatus !== 'published') {
+    throw new ApiError(409, 'conflict', 'Rollback target must be a published firmware release');
+  }
+
+  const now = new Date();
+  const [before] = await db
+    .select({
+      id: schema.activeFirmwareChannels.id,
+      boardType: schema.activeFirmwareChannels.boardType,
+      releaseChannel: schema.activeFirmwareChannels.releaseChannel,
+      firmwareReleaseId: schema.activeFirmwareChannels.firmwareReleaseId,
+    })
+    .from(schema.activeFirmwareChannels)
+    .where(
+      and(
+        eq(schema.activeFirmwareChannels.boardType, target.boardType),
+        eq(schema.activeFirmwareChannels.releaseChannel, target.releaseChannel),
+      ),
+    )
+    .limit(1);
+
+  await db
+    .insert(schema.activeFirmwareChannels)
+    .values({
+      boardType: target.boardType,
+      releaseChannel: target.releaseChannel,
+      firmwareReleaseId: target.id,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: [schema.activeFirmwareChannels.boardType, schema.activeFirmwareChannels.releaseChannel],
+      set: {
+        firmwareReleaseId: target.id,
+        updatedAt: now,
+      },
+    });
+
+  await writeAuditLog({
+    principal: input.principal,
+    action: 'firmware_release.rollback',
+    targetId: target.id,
+    before: before ?? null,
+    after: {
+      boardType: target.boardType,
+      releaseChannel: target.releaseChannel,
+      firmwareReleaseId: target.id,
+    },
+    requestId: input.requestId,
+  });
+
+  return {
+    release: serializeRelease(target),
   };
 }
 
