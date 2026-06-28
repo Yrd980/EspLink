@@ -12,6 +12,7 @@ import type {
   AuditLog,
   CaseDeployment,
   DeviceSummary,
+  FirmwareOtaAttempt,
   FirmwareRelease,
   PaginatedResponse,
 } from '../types/contracts';
@@ -249,6 +250,16 @@ export const adminApi = {
       method: 'POST',
       url: '/ota/releases/rollback',
       data: { targetReleaseId },
+    }),
+  listFirmwareOtaAttempts: (params?: CursorParams & {
+    deviceId?: string;
+    firmwareReleaseId?: string;
+    status?: string;
+  }) =>
+    request<PaginatedResponse<FirmwareOtaAttempt>>({
+      method: 'GET',
+      url: '/ota/attempts',
+      params,
     }),
 
   listAuditLogs: (params?: CursorParams & Record<string, string | number | undefined>) =>

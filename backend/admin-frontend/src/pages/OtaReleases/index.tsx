@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Descriptions, Drawer, Form, Input, InputNumber, Modal, Popconfirm, Space, Table, Tag, message } from 'antd';
+import { Button, Descriptions, Drawer, Form, Input, InputNumber, Modal, Popconfirm, Select, Space, Table, Tabs, Tag, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { adminApi, describeApiError } from '../../api';
 import { AdminPage, CursorPager, ErrorAlert } from '../../components/AdminScaffold';
-import type { FirmwareRelease, PublicationLifecycleStatus } from '../../types/contracts';
+import type { FirmwareOtaAttempt, FirmwareOtaStatus, FirmwareRelease, PublicationLifecycleStatus } from '../../types/contracts';
 import { formatDateTime, formatNullable, optionalNullableString, statusColor } from '../../utils/format';
 
 const LIMIT = 20;
@@ -20,13 +20,31 @@ type ReleaseForm = {
   releaseNotes?: string | null;
 };
 
+type AttemptFilters = {
+  deviceId?: string;
+  firmwareReleaseId?: string;
+  status?: FirmwareOtaStatus;
+};
+
+const otaStatusColor: Record<FirmwareOtaStatus, string> = {
+  started: 'processing',
+  success: 'green',
+  download_failed: 'red',
+  sha_mismatch: 'volcano',
+  failed: 'red',
+};
+
 export default function OtaReleasesPage() {
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  const [attemptCursors, setAttemptCursors] = useState<(string | undefined)[]>([undefined]);
+  const [attemptFilters, setAttemptFilters] = useState<AttemptFilters>({});
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [form] = Form.useForm<ReleaseForm>();
+  const [attemptForm] = Form.useForm<AttemptFilters>();
   const queryClient = useQueryClient();
   const cursor = cursors.at(-1);
+  const attemptCursor = attemptCursors.at(-1);
 
   const listQuery = useQuery({
     queryKey: ['admin-ota-releases', cursor],
@@ -37,6 +55,15 @@ export default function OtaReleasesPage() {
     queryKey: ['admin-ota-release', selectedId],
     queryFn: () => adminApi.getFirmwareRelease(selectedId!),
     enabled: Boolean(selectedId),
+  });
+
+  const attemptsQuery = useQuery({
+    queryKey: ['admin-ota-attempts', attemptCursor, attemptFilters],
+    queryFn: () => adminApi.listFirmwareOtaAttempts({
+      cursor: attemptCursor,
+      limit: LIMIT,
+      ...attemptFilters,
+    }),
   });
 
   const createMutation = useMutation({
@@ -110,16 +137,108 @@ export default function OtaReleasesPage() {
     },
   ];
 
+  const attemptColumns: ColumnsType<FirmwareOtaAttempt> = [
+    { title: 'Reported', dataIndex: 'reportedAt', render: formatDateTime },
+    { title: 'Device ID', dataIndex: 'deviceId' },
+    { title: 'Release ID', dataIndex: 'firmwareReleaseId', render: formatNullable },
+    { title: 'Board', dataIndex: 'boardType', render: formatNullable },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      render: (value: FirmwareOtaStatus) => <Tag color={otaStatusColor[value]}>{value}</Tag>,
+    },
+    { title: 'From', dataIndex: 'fromVersion', render: formatNullable },
+    { title: 'Target', dataIndex: 'targetVersion', render: formatNullable },
+    { title: 'Bytes', dataIndex: 'bytesWritten', render: formatNullable },
+    {
+      title: 'Error',
+      render: (_, row) => formatNullable(row.errorCode ?? row.errorMessage),
+    },
+    { title: 'Request ID', dataIndex: 'requestId', render: formatNullable },
+  ];
+
   return (
-    <AdminPage title="OTA Releases" extra={<Button type="primary" onClick={() => setModalOpen(true)}>Create release</Button>}>
-      <ErrorAlert error={listQuery.error} />
-      <Table rowKey="id" columns={columns} dataSource={listQuery.data?.items ?? []} loading={listQuery.isFetching} pagination={false} scroll={{ x: 1300 }} />
-      <CursorPager
-        canPrev={cursors.length > 1}
-        canNext={Boolean(listQuery.data?.pageInfo.hasNextPage)}
-        loading={listQuery.isFetching}
-        onPrev={() => setCursors((items) => items.slice(0, -1))}
-        onNext={() => setCursors((items) => [...items, listQuery.data?.pageInfo.nextCursor ?? undefined])}
+    <AdminPage title="OTA" extra={<Button type="primary" onClick={() => setModalOpen(true)}>Create release</Button>}>
+      <Tabs
+        items={[
+          {
+            key: 'releases',
+            label: 'Releases',
+            children: (
+              <Space direction="vertical" size={16} style={{ width: '100%' }}>
+                <ErrorAlert error={listQuery.error} />
+                <Table rowKey="id" columns={columns} dataSource={listQuery.data?.items ?? []} loading={listQuery.isFetching} pagination={false} scroll={{ x: 1300 }} />
+                <CursorPager
+                  canPrev={cursors.length > 1}
+                  canNext={Boolean(listQuery.data?.pageInfo.hasNextPage)}
+                  loading={listQuery.isFetching}
+                  onPrev={() => setCursors((items) => items.slice(0, -1))}
+                  onNext={() => setCursors((items) => [...items, listQuery.data?.pageInfo.nextCursor ?? undefined])}
+                />
+              </Space>
+            ),
+          },
+          {
+            key: 'attempts',
+            label: 'Attempts',
+            children: (
+              <Space direction="vertical" size={16} style={{ width: '100%' }}>
+                <Form
+                  form={attemptForm}
+                  layout="inline"
+                  onFinish={(values) => {
+                    setAttemptFilters({
+                      deviceId: values.deviceId || undefined,
+                      firmwareReleaseId: values.firmwareReleaseId || undefined,
+                      status: values.status || undefined,
+                    });
+                    setAttemptCursors([undefined]);
+                  }}
+                >
+                  <Form.Item name="deviceId" label="Device ID"><Input allowClear style={{ width: 260 }} /></Form.Item>
+                  <Form.Item name="firmwareReleaseId" label="Release ID"><Input allowClear style={{ width: 260 }} /></Form.Item>
+                  <Form.Item name="status" label="Status">
+                    <Select
+                      allowClear
+                      style={{ width: 180 }}
+                      options={[
+                        { value: 'started', label: 'started' },
+                        { value: 'success', label: 'success' },
+                        { value: 'download_failed', label: 'download_failed' },
+                        { value: 'sha_mismatch', label: 'sha_mismatch' },
+                        { value: 'failed', label: 'failed' },
+                      ]}
+                    />
+                  </Form.Item>
+                  <Form.Item>
+                    <Space>
+                      <Button htmlType="submit" type="primary">Filter</Button>
+                      <Button
+                        onClick={() => {
+                          attemptForm.resetFields();
+                          setAttemptFilters({});
+                          setAttemptCursors([undefined]);
+                        }}
+                      >
+                        Reset
+                      </Button>
+                      <Button onClick={() => attemptsQuery.refetch()}>Refresh</Button>
+                    </Space>
+                  </Form.Item>
+                </Form>
+                <ErrorAlert error={attemptsQuery.error} />
+                <Table rowKey="id" columns={attemptColumns} dataSource={attemptsQuery.data?.items ?? []} loading={attemptsQuery.isFetching} pagination={false} scroll={{ x: 1600 }} />
+                <CursorPager
+                  canPrev={attemptCursors.length > 1}
+                  canNext={Boolean(attemptsQuery.data?.pageInfo.hasNextPage)}
+                  loading={attemptsQuery.isFetching}
+                  onPrev={() => setAttemptCursors((items) => items.slice(0, -1))}
+                  onNext={() => setAttemptCursors((items) => [...items, attemptsQuery.data?.pageInfo.nextCursor ?? undefined])}
+                />
+              </Space>
+            ),
+          },
+        ]}
       />
 
       <Drawer title="Firmware release detail" width={760} open={Boolean(selectedId)} onClose={() => setSelectedId(null)}>

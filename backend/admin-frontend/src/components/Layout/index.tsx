@@ -28,7 +28,7 @@ const navItems = [
   { key: '/case-deployments', icon: <DeploymentUnitOutlined />, label: 'Deployments' },
   { key: '/mall-recommendations', icon: <ShoppingOutlined />, label: 'Mall Recommendations' },
   { key: '/media-assets', icon: <FileImageOutlined />, label: 'Media Assets' },
-  { key: '/ota', icon: <CloudUploadOutlined />, label: 'OTA Releases' },
+  { key: '/ota', icon: <CloudUploadOutlined />, label: 'OTA' },
   { key: '/audit', icon: <AuditOutlined />, label: 'Audit Logs' },
 ];
 

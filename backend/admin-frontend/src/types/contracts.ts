@@ -207,6 +207,23 @@ export type FirmwareRelease = {
   updatedAt: string;
 };
 
+export type FirmwareOtaStatus = 'started' | 'success' | 'download_failed' | 'sha_mismatch' | 'failed';
+
+export type FirmwareOtaAttempt = {
+  id: string;
+  deviceId: string;
+  firmwareReleaseId: string | null;
+  fromVersion: string | null;
+  targetVersion: string | null;
+  boardType: string | null;
+  status: FirmwareOtaStatus;
+  bytesWritten: number | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  requestId: string | null;
+  reportedAt: string;
+};
+
 export type AuditLog = {
   id: string;
   actorUserId: string | null;
