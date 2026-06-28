@@ -5,6 +5,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TamaguiProvider } from 'tamagui';
 import tamaguiConfig from '../tamagui.config';
+import { useAppConfigStore } from '@/store/app-config';
 import { useSessionStore } from '@/store/session';
 
 const queryClient = new QueryClient({
@@ -17,14 +18,17 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
+  const configHydrated = useAppConfigStore((state) => state.hydrated);
+  const hydrateConfig = useAppConfigStore((state) => state.hydrate);
   const hydrated = useSessionStore((state) => state.hydrated);
   const hydrate = useSessionStore((state) => state.hydrate);
 
   useEffect(() => {
+    void hydrateConfig();
     void hydrate();
-  }, [hydrate]);
+  }, [hydrate, hydrateConfig]);
 
-  if (!hydrated) {
+  if (!configHydrated || !hydrated) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator />

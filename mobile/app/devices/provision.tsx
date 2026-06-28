@@ -160,6 +160,12 @@ export default function ProvisionScreen() {
           loading={sendProvisioningPayload.isPending}
           onPress={() => sendProvisioningPayload.mutate()}
         />
+        {sendProvisioningPayload.isSuccess ? (
+          <DataState
+            title="WiFi payload sent"
+            description="Wait for the device to register with the backend, then bind the matched session."
+          />
+        ) : null}
         {scanDevices.isError ? <ErrorState error={scanDevices.error} /> : null}
         {sendProvisioningPayload.isError ? (
           <ErrorState error={sendProvisioningPayload.error} />

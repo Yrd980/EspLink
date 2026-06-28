@@ -8,7 +8,7 @@ type MobileExtra = {
 
 const extra = (Constants.expoConfig?.extra ?? {}) as MobileExtra;
 
-function normalizeBaseUrl(value: string | undefined) {
+export function normalizeBaseUrl(value: string | undefined) {
   return (value ?? 'http://localhost:3000').replace(/\/+$/, '');
 }
 

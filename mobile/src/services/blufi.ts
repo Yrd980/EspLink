@@ -1,5 +1,5 @@
 import { PermissionsAndroid, Platform } from 'react-native';
-import { BleManager, Device } from 'react-native-ble-plx';
+import { BleManager, Device, State } from 'react-native-ble-plx';
 
 export type ProvisioningDevice = {
   id: string;
@@ -55,7 +55,31 @@ function base64Encode(bytes: Uint8Array) {
 }
 
 function textBytes(value: string) {
-  return new TextEncoder().encode(value);
+  const bytes: number[] = [];
+
+  for (const character of value) {
+    const codePoint = character.codePointAt(0)!;
+    if (codePoint <= 0x7f) {
+      bytes.push(codePoint);
+    } else if (codePoint <= 0x7ff) {
+      bytes.push(0xc0 | (codePoint >> 6), 0x80 | (codePoint & 0x3f));
+    } else if (codePoint <= 0xffff) {
+      bytes.push(
+        0xe0 | (codePoint >> 12),
+        0x80 | ((codePoint >> 6) & 0x3f),
+        0x80 | (codePoint & 0x3f),
+      );
+    } else {
+      bytes.push(
+        0xf0 | (codePoint >> 18),
+        0x80 | ((codePoint >> 12) & 0x3f),
+        0x80 | ((codePoint >> 6) & 0x3f),
+        0x80 | (codePoint & 0x3f),
+      );
+    }
+  }
+
+  return Uint8Array.from(bytes);
 }
 
 function blufiType(type: number, subtype: number) {
@@ -87,6 +111,7 @@ async function requestBluetoothPermissions() {
       ? [
           PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
           PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
+          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
         ]
       : [PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION];
 
@@ -97,6 +122,15 @@ async function requestBluetoothPermissions() {
 
   if (denied.length > 0) {
     throw new Error('Bluetooth permissions were denied');
+  }
+}
+
+async function assertBluetoothReady() {
+  const ble = getManager();
+  const state = await ble.state();
+
+  if (state !== State.PoweredOn) {
+    throw new Error(`Bluetooth is not ready: ${state}`);
   }
 }
 
@@ -116,6 +150,7 @@ function toProvisioningDevice(device: Device): ProvisioningDevice | null {
 
 export async function scanProvisioningDevices() {
   await requestBluetoothPermissions();
+  await assertBluetoothReady();
 
   const ble = getManager();
   const devices = new Map<string, ProvisioningDevice>();
@@ -152,6 +187,7 @@ export async function scanProvisioningDevices() {
 
 export async function sendWifiProvisioningPayload(input: WifiProvisioningInput) {
   await requestBluetoothPermissions();
+  await assertBluetoothReady();
 
   if (Platform.OS === 'web') {
     throw new Error('BLE provisioning requires an Expo development build on iOS or Android');

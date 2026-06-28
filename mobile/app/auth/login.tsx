@@ -2,7 +2,7 @@ import * as AuthSession from 'expo-auth-session';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
-import { Text, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { ActionButton } from '@/components/ActionButton';
 import { DataState } from '@/components/DataState';
 import { Screen } from '@/components/Screen';
@@ -15,13 +15,18 @@ import {
   startWebAuthingLogin,
 } from '@/features/auth/authing';
 import { isAuthingConfigured, mobileConfig } from '@/services/config';
+import { useAppConfigStore } from '@/store/app-config';
 import { useSessionStore } from '@/store/session';
 
 export default function LoginScreen() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const apiBaseUrl = useAppConfigStore((state) => state.apiBaseUrl);
+  const setApiBaseUrl = useAppConfigStore((state) => state.setApiBaseUrl);
   const setAccessToken = useSessionStore((state) => state.setAccessToken);
   const accessToken = useSessionStore((state) => state.accessToken);
+  const [apiBaseUrlInput, setApiBaseUrlInput] = useState(apiBaseUrl);
+  const [developmentToken, setDevelopmentToken] = useState('');
   const configured = isAuthingConfigured();
   const discovery = useMemo(() => (configured ? createAuthingDiscovery() : null), [configured]);
   const [request, response, promptAsync] = AuthSession.useAuthRequest(
@@ -34,6 +39,10 @@ export default function LoginScreen() {
       router.replace('/(tabs)');
     }
   }, [accessToken, router]);
+
+  useEffect(() => {
+    setApiBaseUrlInput(apiBaseUrl);
+  }, [apiBaseUrl]);
 
   useEffect(() => {
     if (Platform.OS !== 'web') {
@@ -109,7 +118,7 @@ export default function LoginScreen() {
       >
         <Text style={{ color: '#65748B', fontSize: 12 }}>Redirect URI: {getRedirectUri()}</Text>
         <Text style={{ color: '#65748B', fontSize: 12 }}>
-          API: {mobileConfig.apiBaseUrl}
+          API: {apiBaseUrl}
         </Text>
         {error ? <Text style={{ color: '#B42318' }}>{error}</Text> : null}
         <ActionButton
@@ -122,6 +131,73 @@ export default function LoginScreen() {
               return;
             }
             void promptAsync();
+          }}
+        />
+      </View>
+
+      <View
+        style={{
+          borderRadius: 8,
+          borderWidth: 1,
+          borderColor: '#D8DEE8',
+          backgroundColor: '#FFFFFF',
+          padding: 16,
+          gap: 12,
+        }}
+      >
+        <Text style={{ fontSize: 17, fontWeight: '700', color: '#17202A' }}>
+          Android device test
+        </Text>
+        <Text style={{ color: '#65748B', lineHeight: 20 }}>
+          Use your computer LAN address, for example http://192.168.1.20:8088.
+        </Text>
+        <TextInput
+          value={apiBaseUrlInput}
+          onChangeText={setApiBaseUrlInput}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          placeholder="Backend API base URL"
+          style={{
+            minHeight: 44,
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: '#D8DEE8',
+            backgroundColor: '#FFFFFF',
+            paddingHorizontal: 12,
+          }}
+        />
+        <TextInput
+          value={developmentToken}
+          onChangeText={setDevelopmentToken}
+          autoCapitalize="none"
+          autoCorrect={false}
+          secureTextEntry
+          placeholder="Local development token"
+          style={{
+            minHeight: 44,
+            borderRadius: 8,
+            borderWidth: 1,
+            borderColor: '#D8DEE8',
+            backgroundColor: '#FFFFFF',
+            paddingHorizontal: 12,
+          }}
+        />
+        <ActionButton
+          label="Use development token"
+          disabled={!apiBaseUrlInput.trim() || !developmentToken.trim()}
+          onPress={() => {
+            setError(null);
+            void setApiBaseUrl(apiBaseUrlInput.trim())
+              .then(() => setAccessToken(developmentToken.trim()))
+              .then(() => router.replace('/(tabs)'))
+              .catch((developmentLoginError) => {
+                setError(
+                  developmentLoginError instanceof Error
+                    ? developmentLoginError.message
+                    : 'Development login failed',
+                );
+              });
           }}
         />
       </View>

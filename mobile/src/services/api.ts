@@ -1,4 +1,5 @@
 import { mobileConfig } from './config';
+import { useAppConfigStore } from '@/store/app-config';
 import type {
   ApiErrorBody,
   AuthMeResponse,
@@ -38,7 +39,8 @@ type RequestOptions = {
 };
 
 function buildUrl(path: string, query?: RequestOptions['query']) {
-  const url = new URL(`${mobileConfig.apiBaseUrl}${path}`);
+  const apiBaseUrl = useAppConfigStore.getState().apiBaseUrl || mobileConfig.apiBaseUrl;
+  const url = new URL(`${apiBaseUrl}${path}`);
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== '') {
       url.searchParams.set(key, String(value));

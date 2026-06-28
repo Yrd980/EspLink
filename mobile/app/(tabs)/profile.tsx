@@ -9,6 +9,7 @@ import { useMe } from '@/features/auth/useMe';
 import { useRequireSession } from '@/features/auth/useRequireSession';
 import { useDeployments } from '@/features/deployments/queries';
 import { mobileConfig } from '@/services/config';
+import { useAppConfigStore } from '@/store/app-config';
 import { useSessionStore } from '@/store/session';
 
 function deploymentTone(status: string) {
@@ -24,6 +25,7 @@ function deploymentTone(status: string) {
 export default function ProfileScreen() {
   const router = useRouter();
   const accessToken = useRequireSession();
+  const apiBaseUrl = useAppConfigStore((state) => state.apiBaseUrl);
   const signOut = useSessionStore((state) => state.signOut);
   const meQuery = useMe();
   const deploymentsQuery = useDeployments(accessToken);
@@ -63,7 +65,7 @@ export default function ProfileScreen() {
           />
         ) : null}
 
-        <EntityCard title="Local configuration" subtitle={mobileConfig.apiBaseUrl}>
+        <EntityCard title="Local configuration" subtitle={apiBaseUrl}>
           <Text style={{ color: '#65748B', lineHeight: 20 }}>
             Authing issuer: {mobileConfig.authingIssuer || 'not configured'}
           </Text>

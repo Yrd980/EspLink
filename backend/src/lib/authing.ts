@@ -39,6 +39,28 @@ function getBearerToken(authorization: string | undefined) {
   return match[1];
 }
 
+function readDevPermissions() {
+  return readStringArrayClaim(env.DEV_AUTH_PERMISSIONS).filter(
+    (permission): permission is AdminPermission => AdminPermissionSchema.safeParse(permission).success,
+  );
+}
+
+function verifyDevelopmentToken(token: string): AuthingTokenClaims | null {
+  if (env.NODE_ENV === 'production' || !env.DEV_AUTH_TOKEN || token !== env.DEV_AUTH_TOKEN) {
+    return null;
+  }
+
+  return {
+    sub: env.DEV_AUTH_SUBJECT,
+    permissions: readDevPermissions(),
+    raw: {
+      sub: env.DEV_AUTH_SUBJECT,
+      name: 'EspLink development user',
+      permissions: readDevPermissions(),
+    },
+  };
+}
+
 function getJwks(jwksUri: string) {
   jwks ??= createRemoteJWKSet(new URL(jwksUri));
   return jwks;
@@ -105,8 +127,14 @@ export function readAuthingProfile(claims: AuthingTokenClaims) {
 }
 
 export async function verifyAuthingAccessToken(authorization: string | undefined): Promise<AuthingTokenClaims> {
-  const config = getAuthingConfig();
   const token = getBearerToken(authorization);
+  const developmentClaims = verifyDevelopmentToken(token);
+
+  if (developmentClaims) {
+    return developmentClaims;
+  }
+
+  const config = getAuthingConfig();
 
   try {
     const result = await jwtVerify(token, getJwks(config.jwksUri), {
