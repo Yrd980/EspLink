@@ -3,6 +3,8 @@ import type {
   CreateFirmwareReleaseRequest,
   DeviceOtaResultRequest,
   FirmwareRelease,
+  FirmwareOtaAttempt,
+  FirmwareOtaAttemptListQuery,
   RollbackFirmwareReleaseRequest,
   UpdateFirmwareReleaseStatusRequest,
 } from '../../contracts/http';
@@ -35,7 +37,31 @@ type ReleaseCursor = {
   id: string;
 };
 
+type OtaAttemptRow = {
+  id: string;
+  deviceId: string;
+  firmwareReleaseId: string | null;
+  fromVersion: string | null;
+  targetVersion: string | null;
+  boardType: string | null;
+  status: 'started' | 'success' | 'download_failed' | 'sha_mismatch' | 'failed';
+  bytesWritten: number | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  requestId: string | null;
+  reportedAt: Date;
+};
+
+type OtaAttemptCursor = {
+  reportedAt: string;
+  id: string;
+};
+
 function encodeCursor(cursor: ReleaseCursor) {
+  return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
+}
+
+function encodeAttemptCursor(cursor: OtaAttemptCursor) {
   return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
 }
 
@@ -59,6 +85,33 @@ function decodeCursor(cursor: string | undefined) {
 
     return {
       createdAt,
+      id: parsed.id,
+    };
+  } catch {
+    throw new ApiError(400, 'validation_failed', 'Invalid cursor');
+  }
+}
+
+function decodeAttemptCursor(cursor: string | undefined) {
+  if (!cursor) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as Partial<OtaAttemptCursor>;
+
+    if (!parsed.reportedAt || !parsed.id) {
+      throw new Error('Missing cursor fields');
+    }
+
+    const reportedAt = new Date(parsed.reportedAt);
+
+    if (Number.isNaN(reportedAt.getTime())) {
+      throw new Error('Invalid cursor date');
+    }
+
+    return {
+      reportedAt,
       id: parsed.id,
     };
   } catch {
@@ -98,6 +151,23 @@ function serializeRelease(row: FirmwareReleaseRow): FirmwareRelease {
     publishedAt: row.publishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function serializeOtaAttempt(row: OtaAttemptRow): FirmwareOtaAttempt {
+  return {
+    id: row.id,
+    deviceId: row.deviceId,
+    firmwareReleaseId: row.firmwareReleaseId,
+    fromVersion: row.fromVersion,
+    targetVersion: row.targetVersion,
+    boardType: row.boardType,
+    status: row.status,
+    bytesWritten: row.bytesWritten,
+    errorCode: row.errorCode,
+    errorMessage: row.errorMessage,
+    requestId: row.requestId,
+    reportedAt: row.reportedAt.toISOString(),
   };
 }
 
@@ -500,30 +570,8 @@ export async function recordDeviceOtaResult(input: {
 }) {
   const now = new Date();
 
-  if (input.body.status === 'success' && input.body.targetVersion) {
-    await db
-      .update(schema.devices)
-      .set({
-        firmwareVersion: input.body.targetVersion,
-        lastSeenAt: now,
-        updatedAt: now,
-      })
-      .where(eq(schema.devices.id, input.deviceId));
-  } else {
-    await db
-      .update(schema.devices)
-      .set({
-        lastSeenAt: now,
-        updatedAt: now,
-      })
-      .where(eq(schema.devices.id, input.deviceId));
-  }
-
-  await db.insert(schema.auditLogs).values({
-    action: `firmware_ota.${input.body.status}`,
-    targetType: 'firmware_release',
-    targetId: input.body.firmwareReleaseId ?? null,
-    after: {
+  await db.transaction(async (tx) => {
+    await tx.insert(schema.firmwareOtaAttempts).values({
       deviceId: input.deviceId,
       firmwareReleaseId: input.body.firmwareReleaseId ?? null,
       fromVersion: input.body.fromVersion ?? null,
@@ -533,9 +581,104 @@ export async function recordDeviceOtaResult(input: {
       bytesWritten: input.body.bytesWritten ?? null,
       errorCode: input.body.errorCode ?? null,
       errorMessage: input.body.errorMessage ?? null,
-    },
-    requestId: input.requestId,
+      requestId: input.requestId,
+      reportedAt: now,
+    });
+
+    if (input.body.status === 'success' && input.body.targetVersion) {
+      await tx
+        .update(schema.devices)
+        .set({
+          firmwareVersion: input.body.targetVersion,
+          lastSeenAt: now,
+          updatedAt: now,
+        })
+        .where(eq(schema.devices.id, input.deviceId));
+    } else {
+      await tx
+        .update(schema.devices)
+        .set({
+          lastSeenAt: now,
+          updatedAt: now,
+        })
+        .where(eq(schema.devices.id, input.deviceId));
+    }
+
+    await tx.insert(schema.auditLogs).values({
+      action: `firmware_ota.${input.body.status}`,
+      targetType: 'firmware_release',
+      targetId: input.body.firmwareReleaseId ?? null,
+      after: {
+        deviceId: input.deviceId,
+        firmwareReleaseId: input.body.firmwareReleaseId ?? null,
+        fromVersion: input.body.fromVersion ?? null,
+        targetVersion: input.body.targetVersion ?? null,
+        boardType: input.body.boardType ?? null,
+        status: input.body.status,
+        bytesWritten: input.body.bytesWritten ?? null,
+        errorCode: input.body.errorCode ?? null,
+        errorMessage: input.body.errorMessage ?? null,
+      },
+      requestId: input.requestId,
+    });
   });
 
   return { accepted: true as const };
+}
+
+export async function listFirmwareOtaAttempts(input: FirmwareOtaAttemptListQuery) {
+  const limit = input.limit ?? DEFAULT_LIMIT;
+  const decodedCursor = decodeAttemptCursor(input.cursor);
+  const rows = await db
+    .select({
+      id: schema.firmwareOtaAttempts.id,
+      deviceId: schema.firmwareOtaAttempts.deviceId,
+      firmwareReleaseId: schema.firmwareOtaAttempts.firmwareReleaseId,
+      fromVersion: schema.firmwareOtaAttempts.fromVersion,
+      targetVersion: schema.firmwareOtaAttempts.targetVersion,
+      boardType: schema.firmwareOtaAttempts.boardType,
+      status: schema.firmwareOtaAttempts.status,
+      bytesWritten: schema.firmwareOtaAttempts.bytesWritten,
+      errorCode: schema.firmwareOtaAttempts.errorCode,
+      errorMessage: schema.firmwareOtaAttempts.errorMessage,
+      requestId: schema.firmwareOtaAttempts.requestId,
+      reportedAt: schema.firmwareOtaAttempts.reportedAt,
+    })
+    .from(schema.firmwareOtaAttempts)
+    .where(
+      and(
+        input.deviceId ? eq(schema.firmwareOtaAttempts.deviceId, input.deviceId) : undefined,
+        input.firmwareReleaseId
+          ? eq(schema.firmwareOtaAttempts.firmwareReleaseId, input.firmwareReleaseId)
+          : undefined,
+        input.status ? eq(schema.firmwareOtaAttempts.status, input.status) : undefined,
+        decodedCursor
+          ? or(
+              lt(schema.firmwareOtaAttempts.reportedAt, decodedCursor.reportedAt),
+              and(
+                eq(schema.firmwareOtaAttempts.reportedAt, decodedCursor.reportedAt),
+                lt(schema.firmwareOtaAttempts.id, decodedCursor.id),
+              ),
+            )
+          : undefined,
+      ),
+    )
+    .orderBy(desc(schema.firmwareOtaAttempts.reportedAt), desc(schema.firmwareOtaAttempts.id))
+    .limit(limit + 1);
+
+  const pageRows = rows.slice(0, limit);
+  const nextRow = rows.length > limit ? pageRows.at(-1) : null;
+
+  return {
+    items: pageRows.map((row) => serializeOtaAttempt(row as OtaAttemptRow)),
+    pageInfo: {
+      nextCursor: nextRow
+        ? encodeAttemptCursor({
+            reportedAt: nextRow.reportedAt.toISOString(),
+            id: nextRow.id,
+          })
+        : null,
+      hasNextPage: rows.length > limit,
+    },
+  };
 }

@@ -45,6 +45,14 @@ export const recommendationCtaType = pgEnum('recommendation_cta_type', [
   'contact_qr',
 ]);
 
+export const firmwareOtaStatus = pgEnum('firmware_ota_status', [
+  'started',
+  'success',
+  'download_failed',
+  'sha_mismatch',
+  'failed',
+]);
+
 const timestamps = {
   createdAt: timestamp('created_at', { mode: 'date', precision: 0 }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { mode: 'date', precision: 0 }).notNull().defaultNow(),
@@ -309,6 +317,38 @@ export const activeFirmwareChannels = pgTable(
     boardChannelUnique: uniqueIndex('active_firmware_channels_board_channel_idx').on(
       table.boardType,
       table.releaseChannel,
+    ),
+  }),
+);
+
+export const firmwareOtaAttempts = pgTable(
+  'firmware_ota_attempts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    deviceId: uuid('device_id').notNull().references(() => devices.id),
+    firmwareReleaseId: uuid('firmware_release_id').references(() => firmwareReleases.id),
+    fromVersion: varchar('from_version', { length: 64 }),
+    targetVersion: varchar('target_version', { length: 64 }),
+    boardType: varchar('board_type', { length: 64 }),
+    status: firmwareOtaStatus('status').notNull(),
+    bytesWritten: integer('bytes_written'),
+    errorCode: varchar('error_code', { length: 128 }),
+    errorMessage: text('error_message'),
+    requestId: varchar('request_id', { length: 128 }),
+    reportedAt: timestamp('reported_at', { mode: 'date', precision: 0 }).notNull().defaultNow(),
+  },
+  (table) => ({
+    deviceReportedIdx: index('firmware_ota_attempts_device_reported_at_idx').on(
+      table.deviceId,
+      table.reportedAt,
+    ),
+    releaseReportedIdx: index('firmware_ota_attempts_release_reported_at_idx').on(
+      table.firmwareReleaseId,
+      table.reportedAt,
+    ),
+    statusReportedIdx: index('firmware_ota_attempts_status_reported_at_idx').on(
+      table.status,
+      table.reportedAt,
     ),
   }),
 );

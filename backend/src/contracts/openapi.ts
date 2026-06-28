@@ -64,6 +64,9 @@ import {
   FirmwareReleaseListResponseSchema,
   FirmwareReleaseResponseSchema,
   FirmwareReleaseSchema,
+  FirmwareOtaAttemptListQuerySchema,
+  FirmwareOtaAttemptListResponseSchema,
+  FirmwareOtaAttemptSchema,
   PageInfoSchema,
   PublicCaseDetailResponseSchema,
   PublicCaseListQuerySchema,
@@ -140,6 +143,9 @@ registry.register('UpdateFirmwareReleaseStatusRequest', UpdateFirmwareReleaseSta
 registry.register('RollbackFirmwareReleaseRequest', RollbackFirmwareReleaseRequestSchema);
 registry.register('FirmwareReleaseResponse', FirmwareReleaseResponseSchema);
 registry.register('DeviceOtaTaskResponse', DeviceOtaTaskResponseSchema);
+registry.register('FirmwareOtaAttempt', FirmwareOtaAttemptSchema);
+registry.register('FirmwareOtaAttemptListQuery', FirmwareOtaAttemptListQuerySchema);
+registry.register('FirmwareOtaAttemptListResponse', FirmwareOtaAttemptListResponseSchema);
 registry.register('DeviceListResponse', DeviceListResponseSchema);
 registry.register('CapabilityRegistryResponse', CapabilityRegistryResponseSchema);
 registry.register('CapabilitySummary', CapabilitySummarySchema);
@@ -888,6 +894,26 @@ registry.registerPath({
       content: {
         'application/json': {
           schema: FirmwareReleaseListResponseSchema,
+        },
+      },
+    },
+    400: ValidationFailedResponse,
+    401: UnauthorizedResponse,
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/admin/ota/attempts',
+  request: {
+    query: FirmwareOtaAttemptListQuerySchema,
+  },
+  responses: {
+    200: {
+      description: 'Admin firmware OTA attempt events',
+      content: {
+        'application/json': {
+          schema: FirmwareOtaAttemptListResponseSchema,
         },
       },
     },

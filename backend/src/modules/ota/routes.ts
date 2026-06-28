@@ -3,6 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import {
   CreateFirmwareReleaseRequestSchema,
   DeviceOtaResultRequestSchema,
+  FirmwareOtaAttemptListQuerySchema,
   FirmwareReleaseListQuerySchema,
   RollbackFirmwareReleaseRequestSchema,
   UpdateFirmwareReleaseStatusRequestSchema,
@@ -14,6 +15,7 @@ import {
   createFirmwareRelease,
   getCurrentDeviceOtaTask,
   getFirmwareRelease,
+  listFirmwareOtaAttempts,
   listFirmwareReleases,
   listPublishedFirmwareReleases,
   publishFirmwareRelease,
@@ -52,6 +54,20 @@ export const adminOtaRoutes = new Hono<{ Variables: AppVariables }>()
     async (c) => {
       const query = c.req.valid('query');
       return c.json(await listFirmwareReleases(query));
+    },
+  )
+  .get(
+    '/attempts',
+    zValidator('query', FirmwareOtaAttemptListQuerySchema, (result) => {
+      if (!result.success) {
+        throw new ApiError(400, 'validation_failed', 'Query validation failed', {
+          issues: result.error.issues,
+        });
+      }
+    }),
+    async (c) => {
+      const query = c.req.valid('query');
+      return c.json(await listFirmwareOtaAttempts(query));
     },
   )
   .post('/releases', jsonValidator(CreateFirmwareReleaseRequestSchema), async (c) => {

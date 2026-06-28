@@ -725,6 +725,40 @@ export const DeviceOtaResultResponseSchema = z.object({
 });
 export type DeviceOtaResultResponse = z.infer<typeof DeviceOtaResultResponseSchema>;
 
+export const FirmwareOtaAttemptSchema = z.object({
+  id: z.string().uuid(),
+  deviceId: z.string().uuid(),
+  firmwareReleaseId: z.string().uuid().nullable(),
+  fromVersion: z.string().nullable(),
+  targetVersion: z.string().nullable(),
+  boardType: z.string().nullable(),
+  status: z.enum(['started', 'success', 'download_failed', 'sha_mismatch', 'failed']),
+  bytesWritten: z.number().int().nonnegative().nullable(),
+  errorCode: z.string().nullable(),
+  errorMessage: z.string().nullable(),
+  requestId: z.string().nullable(),
+  reportedAt: z.string().datetime(),
+});
+export type FirmwareOtaAttempt = z.infer<typeof FirmwareOtaAttemptSchema>;
+
+export const FirmwareOtaAttemptListQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  deviceId: z.string().uuid().optional(),
+  firmwareReleaseId: z.string().uuid().optional(),
+  status: FirmwareOtaAttemptSchema.shape.status.optional(),
+});
+export type FirmwareOtaAttemptListQuery = z.infer<
+  typeof FirmwareOtaAttemptListQuerySchema
+>;
+
+export const FirmwareOtaAttemptListResponseSchema = createPaginatedResponseSchema(
+  FirmwareOtaAttemptSchema,
+);
+export type FirmwareOtaAttemptListResponse = z.infer<
+  typeof FirmwareOtaAttemptListResponseSchema
+>;
+
 export const AuditLogSchema = z.object({
   id: z.string().uuid(),
   actorUserId: z.string().uuid().nullable(),
