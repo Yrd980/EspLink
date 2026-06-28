@@ -2,6 +2,7 @@ import { serve } from '@hono/node-server';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { Hono } from 'hono';
+import { WebSocketServer } from 'ws';
 import { env } from './env';
 import { createOpenApiDocument } from './contracts/openapi';
 import { ApiError, jsonApiError } from './lib/api-error';
@@ -41,6 +42,7 @@ import { adminOtaRoutes, deviceOtaRoutes, otaRoutes } from './modules/ota/routes
 import { auditRoutes } from './modules/audit/routes';
 import { adminAuthRoutes } from './modules/admin-auth/routes';
 import { artifactRoutes } from './modules/artifact-storage/routes';
+import { deviceWsRoutes } from './modules/device-ws/routes';
 
 export const app = new Hono<{ Variables: AppVariables }>();
 
@@ -143,12 +145,16 @@ admin.route('/audit', auditRoutes);
 app.route('/api/admin', admin);
 app.route('/api/device', deviceApi);
 app.route('/api', api);
+app.route('/ws', deviceWsRoutes);
 
 if (import.meta.main) {
+  const webSocketServer = new WebSocketServer({ noServer: true });
+
   serve(
     {
       fetch: app.fetch,
       port: env.PORT,
+      websocket: { server: webSocketServer },
     },
     () => {
       console.log(`[Server] EspLink Hono API listening on ${env.PORT}`);

@@ -53,8 +53,11 @@ export async function issueDeviceCredential(deviceId: string) {
 }
 
 export async function verifyDeviceCredential(authorization: string | undefined): Promise<DevicePrincipal> {
-  const tokenHash = hashDeviceCredential(getBearerCredential(authorization));
+  return verifyDeviceCredentialToken(getBearerCredential(authorization));
+}
 
+export async function verifyDeviceCredentialToken(token: string): Promise<DevicePrincipal> {
+  const tokenHash = hashDeviceCredential(token);
   const [credential] = await db
     .select({
       id: schema.deviceCredentials.id,
