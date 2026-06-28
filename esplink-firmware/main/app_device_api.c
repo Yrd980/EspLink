@@ -1,4 +1,5 @@
 #include "app_device_api.h"
+#include "app_case_deployment.h"
 #include "app_device.h"
 #include "app_nvs.h"
 #include "app_ota.h"
@@ -192,6 +193,82 @@ static char *json_strdup(cJSON *object, const char *name)
     return value ? strdup(value) : NULL;
 }
 
+static const char *case_error_code_for_err(esp_err_t err)
+{
+    switch (err) {
+    case ESP_ERR_INVALID_CRC:
+        return "checksum_mismatch";
+    case ESP_ERR_INVALID_SIZE:
+        return "size_mismatch";
+    case ESP_ERR_INVALID_RESPONSE:
+        return "download_failed";
+    case ESP_ERR_NOT_FOUND:
+        return "storage_unavailable";
+    case ESP_ERR_NO_MEM:
+        return "out_of_memory";
+    default:
+        return "apply_failed";
+    }
+}
+
+static esp_err_t app_device_api_report_case_status(const char *deployment_id,
+                                                   const char *status,
+                                                   const char *error_code,
+                                                   const char *error_message)
+{
+    char path[128];
+    int written = snprintf(path,
+                           sizeof(path),
+                           "/case-deployments/%s/status",
+                           deployment_id);
+    if (written <= 0 || written >= (int)sizeof(path)) {
+        return ESP_ERR_NO_MEM;
+    }
+
+    char body[512];
+    written = snprintf(body, sizeof(body), "{\"status\":\"%s\"", status);
+    if (written <= 0 || written >= (int)sizeof(body)) {
+        return ESP_ERR_NO_MEM;
+    }
+
+    size_t used = strlen(body);
+    if (error_code && error_code[0]) {
+        written = snprintf(body + used,
+                           sizeof(body) - used,
+                           ",\"errorCode\":\"%s\"",
+                           error_code);
+        if (written < 0 || written >= (int)(sizeof(body) - used)) {
+            return ESP_ERR_NO_MEM;
+        }
+        used = strlen(body);
+    }
+
+    if (error_message && error_message[0]) {
+        written = snprintf(body + used,
+                           sizeof(body) - used,
+                           ",\"errorMessage\":\"%s\"",
+                           error_message);
+        if (written < 0 || written >= (int)(sizeof(body) - used)) {
+            return ESP_ERR_NO_MEM;
+        }
+        used = strlen(body);
+    }
+
+    if (used + 2 > sizeof(body)) {
+        return ESP_ERR_NO_MEM;
+    }
+    body[used++] = '}';
+    body[used] = '\0';
+
+    return device_api_request(path, HTTP_METHOD_POST, body, NULL);
+}
+
+static esp_err_t report_case_applying(void *ctx)
+{
+    const char *deployment_id = (const char *)ctx;
+    return app_device_api_report_case_status(deployment_id, "applying", NULL, NULL);
+}
+
 esp_err_t app_device_api_check_ota_once(void)
 {
     esp_err_t err = device_api_request("/ota/tasks/current",
@@ -252,6 +329,88 @@ esp_err_t app_device_api_check_ota_once(void)
     return err;
 }
 
+esp_err_t app_device_api_check_case_deployment_once(void)
+{
+    esp_err_t err = device_api_request("/case-deployments/tasks/current",
+                                       HTTP_METHOD_GET,
+                                       NULL,
+                                       NULL);
+    if (err != ESP_OK) {
+        return err;
+    }
+
+    cJSON *root = cJSON_Parse(s_resp_buf);
+    if (!root) {
+        ESP_LOGW(TAG, "case deployment task response parse failed");
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+
+    cJSON *task = cJSON_GetObjectItem(root, "task");
+    if (!task || cJSON_IsNull(task)) {
+        cJSON_Delete(root);
+        return ESP_ERR_NOT_FOUND;
+    }
+
+    cJSON *artifact = cJSON_GetObjectItem(task, "artifact");
+    char *deployment_id = json_strdup(task, "deploymentId");
+    char *case_version_id = json_strdup(task, "caseVersionId");
+    char *url = json_strdup(artifact, "downloadUrl");
+    char *sha256 = json_strdup(artifact, "checksumSha256");
+    char *content_type = json_strdup(artifact, "contentType");
+    cJSON *size = cJSON_GetObjectItem(artifact, "sizeBytes");
+
+    if (!deployment_id || !case_version_id || !url || !sha256 || !cJSON_IsNumber(size)) {
+        free(deployment_id);
+        free(case_version_id);
+        free(url);
+        free(sha256);
+        free(content_type);
+        cJSON_Delete(root);
+        return ESP_ERR_INVALID_RESPONSE;
+    }
+
+    app_case_deployment_task_t case_task = {
+        .deployment_id = deployment_id,
+        .case_version_id = case_version_id,
+        .download_url = url,
+        .checksum_sha256 = sha256,
+        .size_bytes = size->valueint,
+        .content_type = content_type,
+    };
+
+    ESP_LOGI(TAG, "case deployment task found deployment=%s caseVersion=%s",
+             deployment_id,
+             case_version_id);
+
+    app_device_api_report_case_status(deployment_id, "downloading", NULL, NULL);
+    err = app_case_deployment_apply(&case_task, report_case_applying, deployment_id);
+    if (err == ESP_OK) {
+        esp_err_t report_err = app_device_api_report_case_status(deployment_id,
+                                                                 "succeeded",
+                                                                 NULL,
+                                                                 NULL);
+        if (report_err != ESP_OK) {
+            ESP_LOGW(TAG, "case deployment success report failed: %s",
+                     esp_err_to_name(report_err));
+        }
+    } else {
+        const char *error_code = case_error_code_for_err(err);
+        app_device_api_report_case_status(deployment_id,
+                                          "failed",
+                                          error_code,
+                                          esp_err_to_name(err));
+    }
+
+    free(deployment_id);
+    free(case_version_id);
+    free(url);
+    free(sha256);
+    free(content_type);
+    cJSON_Delete(root);
+
+    return err;
+}
+
 static void device_api_poll_task(void *arg)
 {
     (void)arg;
@@ -264,6 +423,13 @@ static void device_api_poll_task(void *arg)
             ESP_LOGD(TAG, "no OTA task");
         } else if (err != ESP_OK) {
             ESP_LOGW(TAG, "OTA task check failed: %s", esp_err_to_name(err));
+        }
+
+        err = app_device_api_check_case_deployment_once();
+        if (err == ESP_ERR_NOT_FOUND) {
+            ESP_LOGD(TAG, "no case deployment task");
+        } else if (err != ESP_OK) {
+            ESP_LOGW(TAG, "case deployment task check failed: %s", esp_err_to_name(err));
         }
 
         vTaskDelay(pdMS_TO_TICKS(DEVICE_API_OTA_POLL_MS));

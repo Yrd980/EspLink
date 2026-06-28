@@ -40,6 +40,7 @@ import { mediaAssetRoutes } from './modules/media-assets/routes';
 import { adminOtaRoutes, deviceOtaRoutes, otaRoutes } from './modules/ota/routes';
 import { auditRoutes } from './modules/audit/routes';
 import { adminAuthRoutes } from './modules/admin-auth/routes';
+import { artifactRoutes } from './modules/artifact-storage/routes';
 
 export const app = new Hono<{ Variables: AppVariables }>();
 
@@ -83,6 +84,7 @@ app.notFound((c) =>
 
 app.route('/health', healthRoutes);
 app.get('/openapi.json', (c) => c.json(createOpenApiDocument()));
+app.route('/artifacts', artifactRoutes);
 
 const api = new Hono<{ Variables: AppVariables }>();
 api.route('/auth', authRoutes);

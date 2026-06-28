@@ -8,6 +8,7 @@ idf_component_register(
         "app_ws.c"
         "app_ota.c"
         "app_device_api.c"
+        "app_case_deployment.c"
         "app_button.c"
         "app_cube_demo.c"
         "app_boot_signing.c"

@@ -22,5 +22,12 @@ esp_err_t app_nvs_get_ws_url(char *url, size_t len);
 esp_err_t app_nvs_set_sn(const char *sn);
 esp_err_t app_nvs_get_sn(char *sn, size_t len);
 
+// 当前已应用 Case Artifact 元数据
+esp_err_t app_nvs_set_active_case(const char *case_version_id,
+                                  const char *deployment_id,
+                                  const char *checksum_sha256,
+                                  int size_bytes,
+                                  const char *content_type);
+
 // 恢复出厂：清除 WiFi + token + ws_url（保留 SN）
 esp_err_t app_nvs_factory_reset(void);

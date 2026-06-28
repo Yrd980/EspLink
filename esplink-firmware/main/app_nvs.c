@@ -3,6 +3,7 @@
 #include "nvs.h"
 #include "esp_log.h"
 #include <string.h>
+#include <stdio.h>
 
 #define TAG "app_nvs"
 #define NVS_NS_NET   "net"    // WiFi + token + ws_url
@@ -94,6 +95,23 @@ esp_err_t app_nvs_set_sn(const char *sn)
 esp_err_t app_nvs_get_sn(char *sn, size_t len)
 {
     return kv_get(NVS_NS_DEV, "sn", sn, len);
+}
+
+esp_err_t app_nvs_set_active_case(const char *case_version_id,
+                                  const char *deployment_id,
+                                  const char *checksum_sha256,
+                                  int size_bytes,
+                                  const char *content_type)
+{
+    char size_buf[16];
+    snprintf(size_buf, sizeof(size_buf), "%d", size_bytes);
+
+    esp_err_t err = kv_set(NVS_NS_NET, "case_ver", case_version_id);
+    if (err == ESP_OK) err = kv_set(NVS_NS_NET, "case_dep", deployment_id);
+    if (err == ESP_OK) err = kv_set(NVS_NS_NET, "case_sha", checksum_sha256);
+    if (err == ESP_OK) err = kv_set(NVS_NS_NET, "case_size", size_buf);
+    if (err == ESP_OK) err = kv_set(NVS_NS_NET, "case_type", content_type ? content_type : "");
+    return err;
 }
 
 esp_err_t app_nvs_factory_reset(void)
