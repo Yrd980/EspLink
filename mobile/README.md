@@ -18,7 +18,19 @@ Expo React Native client for Android and iOS.
    DEV_AUTH_SUBJECT=android-test-user
    ```
 
-3. Find the computer LAN IP address and use it in the app, for example `http://192.168.1.20:8088`.
+3. The app reads the backend API URL from Expo config. By default `app.config.js`
+   infers the current LAN address and uses port `8088`. Override it only when
+   needed:
+
+   ```bash
+   EXPO_PUBLIC_API_BASE_URL=http://10.0.0.10:8088 bun run start -- --host lan
+   ```
+
+   Or set the host and port separately:
+
+   ```bash
+   EXPO_PUBLIC_API_HOST=10.0.0.10 EXPO_PUBLIC_API_PORT=8088 bun run start -- --host lan
+   ```
 
 4. Build and install the Android development build:
 
@@ -29,6 +41,18 @@ Expo React Native client for Android and iOS.
    ```
 
 Expo Go is not enough for BLE because `react-native-ble-plx` requires a native development build.
+
+On Windows, native debug builds with the React Native new architecture can exceed
+Ninja's path length limit from a deep checkout path. Keep `newArchEnabled=true`
+and run Gradle from a short drive mapping when building manually:
+
+```powershell
+subst R: C:\Users\Yrd98\project\EspLink
+cd R:\mobile\android
+.\gradlew.bat app:assembleDebug -x lint -x test --configure-on-demand --build-cache -PreactNativeDevServerPort=8081 -PreactNativeArchitectures=arm64-v8a
+```
+
+Do not use a globally installed Gradle for this build; use the Android wrapper.
 
 ## Provisioning smoke test
 

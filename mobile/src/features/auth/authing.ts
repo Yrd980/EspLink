@@ -2,14 +2,23 @@ import * as AuthSession from 'expo-auth-session';
 import { Platform } from 'react-native';
 import { api } from '@/services/api';
 import { mobileConfig } from '@/services/config';
+import { deleteToken, getToken, setToken } from '@/services/token-storage';
 
 const WEB_PKCE_STORAGE_KEY = 'esplink-mobile-pkce';
+const NATIVE_PKCE_STORAGE_KEY = 'esplink.mobile.authing.pkce';
 const AUTHING_SCOPES = ['openid', 'profile', 'email', 'phone'];
 
-type WebPkceSession = {
+type PkceSession = {
   state: string;
   codeVerifier: string;
   redirectUri: string;
+};
+
+type CallbackParams = {
+  code?: string | string[];
+  state?: string | string[];
+  error?: string | string[];
+  error_description?: string | string[];
 };
 
 export function getRedirectUri() {
@@ -76,6 +85,10 @@ function randomUrlSafeString(byteLength: number) {
   return base64UrlEncode(bytes);
 }
 
+function readSingleParam(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 function readWebPkceSession(expectedState: string) {
   const raw = globalThis.sessionStorage?.getItem(WEB_PKCE_STORAGE_KEY);
   globalThis.sessionStorage?.removeItem(WEB_PKCE_STORAGE_KEY);
@@ -84,7 +97,7 @@ function readWebPkceSession(expectedState: string) {
     throw new Error('Login session was not found. Start sign-in again.');
   }
 
-  const session = JSON.parse(raw) as Partial<WebPkceSession>;
+  const session = JSON.parse(raw) as Partial<PkceSession>;
   if (
     !session.state ||
     !session.codeVerifier ||
@@ -94,7 +107,43 @@ function readWebPkceSession(expectedState: string) {
     throw new Error('Login state is invalid. Start sign-in again.');
   }
 
-  return session as WebPkceSession;
+  return session as PkceSession;
+}
+
+async function readNativePkceSession(expectedState: string) {
+  const raw = await getToken(NATIVE_PKCE_STORAGE_KEY);
+  await deleteToken(NATIVE_PKCE_STORAGE_KEY);
+
+  if (!raw) {
+    throw new Error('Login session was not found. Start sign-in again.');
+  }
+
+  const session = JSON.parse(raw) as Partial<PkceSession>;
+  if (
+    !session.state ||
+    !session.codeVerifier ||
+    !session.redirectUri ||
+    session.state !== expectedState
+  ) {
+    throw new Error('Login state is invalid. Start sign-in again.');
+  }
+
+  return session as PkceSession;
+}
+
+export async function saveNativeAuthingSession(request: AuthSession.AuthRequest) {
+  if (!request.codeVerifier) {
+    throw new Error('Missing PKCE verifier for Authing login');
+  }
+
+  await setToken(
+    NATIVE_PKCE_STORAGE_KEY,
+    JSON.stringify({
+      state: request.state,
+      codeVerifier: request.codeVerifier,
+      redirectUri: getRedirectUri(),
+    } satisfies PkceSession),
+  );
 }
 
 export function startWebAuthingLogin() {
@@ -144,4 +193,26 @@ export async function completeWebAuthingLogin(search: string) {
 
   window.history.replaceState({}, document.title, '/auth/login');
   return token;
+}
+
+export async function completeNativeAuthingLogin(params: CallbackParams) {
+  const error = readSingleParam(params.error);
+  const errorDescription = readSingleParam(params.error_description);
+
+  if (error) {
+    throw new Error(errorDescription ? `${error}: ${errorDescription}` : error);
+  }
+
+  const code = readSingleParam(params.code);
+  const state = readSingleParam(params.state);
+  if (!code || !state) {
+    return null;
+  }
+
+  const session = await readNativePkceSession(state);
+  return exchangeAuthingCode({
+    code,
+    codeVerifier: session.codeVerifier,
+    redirectUri: session.redirectUri,
+  });
 }

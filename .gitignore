@@ -23,6 +23,8 @@ mobile/web-build/
 mobile/*.tsbuildinfo
 mobile/.env
 mobile/.env.local
+mobile/*.log
+mobile/*-current-screen.png
 
 # ESP-IDF firmware build artifacts
 esplink-firmware/build/

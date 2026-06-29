@@ -1,4 +1,5 @@
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const baseConfig = require('./app.json');
@@ -43,18 +44,38 @@ function normalizeBaseUrl(value) {
   return (value || '').replace(/\/+$/, '');
 }
 
+function inferLanHost() {
+  const interfaces = os.networkInterfaces();
+  const candidates = Object.values(interfaces)
+    .flat()
+    .filter(Boolean)
+    .filter((address) => address.family === 'IPv4' && !address.internal)
+    .map((address) => address.address)
+    .filter((address) => !address.startsWith('169.254.'));
+
+  return (
+    candidates.find((address) => address.startsWith('192.168.')) ||
+    candidates.find((address) => address.startsWith('10.')) ||
+    candidates.find((address) => address.startsWith('172.')) ||
+    candidates[0] ||
+    ''
+  );
+}
+
 function inferApiBaseUrl(env, config) {
   const explicitApiBaseUrl = normalizeBaseUrl(env.EXPO_PUBLIC_API_BASE_URL);
   if (explicitApiBaseUrl) {
     return explicitApiBaseUrl;
   }
 
-  const localPortUrl = env.PORT ? `http://localhost:${env.PORT}` : '';
+  const backendPort = env.EXPO_PUBLIC_API_PORT || env.PORT || '8088';
+  const localPortUrl = `http://localhost:${backendPort}`;
   if (env.EXPO_OS === 'web' && localPortUrl) {
     return localPortUrl;
   }
 
-  return normalizeBaseUrl(env.PUBLIC_BASE_URL) || localPortUrl || config.expo.extra.apiBaseUrl;
+  const lanHost = env.EXPO_PUBLIC_API_HOST || inferLanHost();
+  return lanHost ? `http://${lanHost}:${backendPort}` : config.expo.extra.apiBaseUrl;
 }
 
 module.exports = () => {

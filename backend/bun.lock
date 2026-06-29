@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "xiaozhi-admin-backend",
+      "name": "esplink-backend",
       "dependencies": {
         "@asteasolutions/zod-to-openapi": "^8.5.0",
         "@hono/node-server": "^2.0.6",

@@ -1,5 +1,5 @@
 import * as AuthSession from 'expo-auth-session';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { Text, TextInput, View } from 'react-native';
@@ -9,9 +9,11 @@ import { Screen } from '@/components/Screen';
 import {
   createAuthRequestConfig,
   createAuthingDiscovery,
+  completeNativeAuthingLogin,
   completeWebAuthingLogin,
   exchangeAuthingCode,
   getRedirectUri,
+  saveNativeAuthingSession,
   startWebAuthingLogin,
 } from '@/features/auth/authing';
 import { isAuthingConfigured, mobileConfig } from '@/services/config';
@@ -20,9 +22,11 @@ import { useSessionStore } from '@/store/session';
 
 export default function LoginScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ code?: string; state?: string; error?: string; error_description?: string }>();
   const [error, setError] = useState<string | null>(null);
   const apiBaseUrl = useAppConfigStore((state) => state.apiBaseUrl);
   const setApiBaseUrl = useAppConfigStore((state) => state.setApiBaseUrl);
+  const resetApiBaseUrl = useAppConfigStore((state) => state.resetApiBaseUrl);
   const setAccessToken = useSessionStore((state) => state.setAccessToken);
   const accessToken = useSessionStore((state) => state.accessToken);
   const [apiBaseUrlInput, setApiBaseUrlInput] = useState(apiBaseUrl);
@@ -63,6 +67,33 @@ export default function LoginScreen() {
 
     void completeCallback();
   }, [router, setAccessToken]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web' || (!params.code && !params.error)) {
+      return;
+    }
+
+    async function finishNativeCallback() {
+      try {
+        const token = await completeNativeAuthingLogin(params);
+        if (token) {
+          await setAccessToken(token);
+          router.replace('/(tabs)');
+        }
+      } catch (loginError) {
+        setError(loginError instanceof Error ? loginError.message : 'Authing login failed');
+      }
+    }
+
+    void finishNativeCallback();
+  }, [
+    params.code,
+    params.error,
+    params.error_description,
+    params.state,
+    router,
+    setAccessToken,
+  ]);
 
   useEffect(() => {
     if (!response) {
@@ -130,7 +161,21 @@ export default function LoginScreen() {
               startWebAuthingLogin();
               return;
             }
-            void promptAsync();
+            void Promise.resolve()
+              .then(async () => {
+                if (!request) {
+                  throw new Error('Authing login is not ready');
+                }
+                await saveNativeAuthingSession(request);
+                return promptAsync();
+              })
+              .catch((startLoginError) => {
+                setError(
+                  startLoginError instanceof Error
+                    ? startLoginError.message
+                    : 'Authing login failed',
+                );
+              });
           }}
         />
       </View>
@@ -149,7 +194,8 @@ export default function LoginScreen() {
           Android device test
         </Text>
         <Text style={{ color: '#65748B', lineHeight: 20 }}>
-          Use your computer LAN address, for example http://192.168.1.20:8088.
+          The API URL is loaded from the current Expo config. Override it only when testing
+          against a different backend.
         </Text>
         <TextInput
           value={apiBaseUrlInput}
@@ -198,6 +244,16 @@ export default function LoginScreen() {
                     : 'Development login failed',
                 );
               });
+          }}
+        />
+        <ActionButton
+          label="Reset API URL"
+          variant="secondary"
+          onPress={() => {
+            setError(null);
+            void resetApiBaseUrl().catch((resetError) => {
+              setError(resetError instanceof Error ? resetError.message : 'Reset API URL failed');
+            });
           }}
         />
       </View>

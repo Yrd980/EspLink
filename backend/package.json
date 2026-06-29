@@ -1,5 +1,5 @@
 {
-  "name": "xiaozhi-admin-backend",
+  "name": "esplink-backend",
   "version": "1.0.0",
   "description": "EspLink Hono API",
   "main": "src/app.ts",

@@ -1,0 +1,12 @@
+diff --git a/android/build.gradle b/android/build.gradle
+index d3ede154b449bcc47e71081f4e6d56555d3e0ea2..3860f50eefa72b348da74f84c1828cf8844b4f38 100644
+--- a/android/build.gradle
++++ b/android/build.gradle
+@@ -124,6 +124,7 @@ android {
+         targetSdkVersion safeExtGet(['targetSdkVersion', 'targetSdk'], rnsDefaultTargetSdkVersion)
+         versionCode 1
+         versionName "1.0"
++        buildConfigField "boolean", "IS_NEW_ARCHITECTURE_ENABLED", (project.hasProperty("newArchEnabled") && project.newArchEnabled == "true").toString()
+         buildConfigField "boolean", "RNS_GAMMA_ENABLED", isGammaEnabled().toString()
+         buildConfigField "boolean", "RNS_DEBUG_LOGGING", areDebugLogsEnabled().toString()
+         ndk {
